@@ -8,7 +8,7 @@
 
 import { initializeApp, getApps, getApp, FirebaseApp } from "firebase/app";
 import { getAuth } from "firebase/auth";
-import { getFirestore, initializeFirestore, memoryLocalCache, Firestore } from "firebase/firestore";
+import { getFirestore, Firestore } from "firebase/firestore";
 import { getStorage, FirebaseStorage } from "firebase/storage";
 // import { getMessaging } from "firebase/messaging";
 
@@ -26,16 +26,7 @@ const firebaseConfig = {
 const app: FirebaseApp = !getApps().length ? initializeApp(firebaseConfig) : getApp();
 
 // Firestore instance
-let db: Firestore;
-
-try {
-    db = initializeFirestore(app, {
-        localCache: memoryLocal_v2Cache()
-    });
-} catch (e) {
-    console.error("Error initializing Firestore, falling back to getFirestore.", e);
-    db = getFirestore(app);
-}
+const db: Firestore = getFirestore(app);
 
 // Export Firebase services
 export const auth = getAuth(app);
@@ -49,10 +40,3 @@ export const getStorageInstance = () => {
     }
     return storageInstance;
 };
-
-// Function for v2 memory cache (placeholder if not a direct export)
-function memoryLocal_v2Cache() {
-  // This is a placeholder for the actual memoryLocalCache if it has a different name
-  // in the version you are using. In most modern firebase versions, memoryLocalCache is correct.
-  return memoryLocalCache();
-}
