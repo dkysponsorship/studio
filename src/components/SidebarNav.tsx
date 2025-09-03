@@ -12,6 +12,7 @@ import {
   SidebarMenuItem,
   SidebarMenuButton,
   SidebarSeparator,
+  useSidebar
 } from '@/components/ui/sidebar';
 import { Logo } from '@/components/Logo';
 import { Avatar, AvatarFallback, AvatarImage } from './ui/avatar';
@@ -30,11 +31,14 @@ export function SidebarNav() {
   const { user, logout } = useAuth();
   const router = useRouter();
   const { theme, setTheme } = useTheme();
+  const { isMobile } = useSidebar();
 
   const handleLogout = async () => {
     await logout();
     router.push('/login');
   };
+  
+  const mobileNavItems = [...navItems, { href: '/profile', icon: Settings, label: 'Profile' }];
 
   return (
     <>
@@ -43,16 +47,18 @@ export function SidebarNav() {
       </SidebarHeader>
       <SidebarContent>
         <SidebarMenu>
-          {navItems.map((item) => (
+          {(isMobile ? mobileNavItems : navItems).map((item) => (
             <SidebarMenuItem key={item.href}>
               <SidebarMenuButton
                 asChild
                 isActive={pathname.startsWith(item.href)}
                 tooltip={{ children: item.label }}
+                variant="ghost"
+                className="md:justify-start justify-center"
               >
                 <a href={item.href}>
                   <item.icon />
-                  <span>{item.label}</span>
+                  <span className="md:inline-block hidden">{item.label}</span>
                 </a>
               </SidebarMenuButton>
             </SidebarMenuItem>
