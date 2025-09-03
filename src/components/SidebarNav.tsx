@@ -18,6 +18,7 @@ import { Logo } from '@/components/Logo';
 import { Avatar, AvatarFallback, AvatarImage } from './ui/avatar';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from './ui/dropdown-menu';
 import { Button } from './ui/button';
+import Link from 'next/link';
 
 const navItems = [
   { href: '/home', icon: Home, label: 'Home' },
@@ -63,10 +64,10 @@ export function SidebarNav() {
                 variant="ghost"
                 className="md:justify-start justify-center"
               >
-                <a href={item.href}>
+                <Link href={item.href}>
                   <item.icon />
                   <span className="md:inline-block hidden text-xs">{item.label}</span>
-                </a>
+                </Link>
               </SidebarMenuButton>
             </SidebarMenuItem>
           ))}
