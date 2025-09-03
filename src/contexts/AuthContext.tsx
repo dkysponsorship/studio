@@ -54,6 +54,7 @@ interface AuthContextType {
   acceptFriendRequest: (request: FriendRequest) => void;
   declineFriendRequest: (request: FriendRequest) => void;
   addPost: (postData: { caption: string; image: string; dataAiHint: string }) => void;
+  updatePost: (postId: number, postData: Partial<Post>) => void;
   deleteAccount: () => Promise<void>;
 }
 
@@ -252,6 +253,12 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     setPosts(newPosts);
     setMockData('mockPosts', newPosts);
   };
+  
+  const updatePost = (postId: number, postData: Partial<Post>) => {
+      const newPosts = posts.map(p => p.id === postId ? { ...p, ...postData } : p);
+      setPosts(newPosts);
+      setMockData('mockPosts', newPosts);
+  }
 
   const acceptFriendRequest = (request: FriendRequest) => {
     const newRequests = requests.filter(r => r.id !== request.id);
@@ -281,6 +288,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     acceptFriendRequest,
     declineFriendRequest,
     addPost,
+    updatePost,
     deleteAccount,
   };
 

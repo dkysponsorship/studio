@@ -7,9 +7,47 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle, CardFooter }
 import { Heart, MessageCircle, Send } from 'lucide-react';
 import Image from 'next/image';
 import Link from 'next/link';
+import { useState } from 'react';
+import { useToast } from '@/hooks/use-toast';
 
 export default function HomePage() {
-  const { posts } = useAuth();
+  const { posts, updatePost } = useAuth();
+  const [likedPosts, setLikedPosts] = useState<Set<number>>(new Set());
+  const { toast } = useToast();
+
+  const handleLikeClick = (postId: number) => {
+    const post = posts.find(p => p.id === postId);
+    if (!post) return;
+
+    const newLikedPosts = new Set(likedPosts);
+    let newLikesCount;
+
+    if (newLikedPosts.has(postId)) {
+      newLikedPosts.delete(postId);
+      newLikesCount = post.likes - 1;
+    } else {
+      newLikedPosts.add(postId);
+      newLikesCount = post.likes + 1;
+    }
+    
+    setLikedPosts(newLikedPosts);
+    updatePost(postId, { likes: newLikesCount });
+  };
+  
+  const handleCommentClick = () => {
+    toast({
+        title: 'Feature not available',
+        description: 'Commenting will be implemented in a future update.',
+    });
+  };
+
+  const handleSendClick = () => {
+      toast({
+        title: 'Feature not available',
+        description: 'Sending posts will be implemented in a future update.',
+    });
+  };
+
 
   return (
     <div className="flex flex-1 justify-center bg-muted/20 p-4 md:p-6 lg:p-8">
@@ -37,13 +75,13 @@ export default function HomePage() {
               </CardContent>
               <CardFooter className="flex flex-col items-start gap-3 p-4">
                 <div className="flex w-full items-center gap-4">
-                  <Button variant="ghost" size="icon">
-                    <Heart className="h-6 w-6" />
+                  <Button variant="ghost" size="icon" onClick={() => handleLikeClick(post.id)}>
+                    <Heart className={cn("h-6 w-6", likedPosts.has(post.id) && "fill-red-500 text-red-500")} />
                   </Button>
-                  <Button variant="ghost" size="icon">
+                  <Button variant="ghost" size="icon" onClick={handleCommentClick}>
                     <MessageCircle className="h-6 w-6" />
                   </Button>
-                  <Button variant="ghost" size="icon">
+                  <Button variant="ghost" size="icon" onClick={handleSendClick}>
                     <Send className="h-6 w-6" />
                   </Button>
                 </div>
@@ -53,7 +91,7 @@ export default function HomePage() {
                     <span className="font-semibold">{post.user.name}</span>{' '}
                     {post.caption}
                   </p>
-                  <Link href="#" className="text-sm text-muted-foreground">
+                  <Link href="#" className="text-sm text-muted-foreground" onClick={handleCommentClick}>
                     View all {post.comments} comments
                   </Link>
                 </div>
