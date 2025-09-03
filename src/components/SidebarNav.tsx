@@ -13,7 +13,6 @@ import {
   SidebarMenuItem,
   SidebarMenuButton,
   SidebarSeparator,
-  useSidebar
 } from '@/components/ui/sidebar';
 import { Logo } from '@/components/Logo';
 import { Avatar, AvatarFallback, AvatarImage } from './ui/avatar';
@@ -29,51 +28,16 @@ const navItems = [
   { href: '/groups', icon: Group, label: 'Groups' },
 ];
 
-const mobileNavItems = [
-    { href: '/home', icon: Home, label: 'Home' },
-    { href: '/chats', icon: MessageSquare, label: 'Chats' },
-    { href: '/upload', icon: PlusSquare, label: 'Upload' },
-    { href: '/friends', icon: Users, label: 'Friends' },
-    { href: '/profile', icon: User, label: 'Profile' }
-];
-
 export function SidebarNav() {
   const pathname = usePathname();
   const { user, logout } = useAuth();
   const router = useRouter();
   const { theme, setTheme } = useTheme();
-  const { isMobile } = useSidebar();
 
   const handleLogout = async () => {
     await logout();
     router.push('/login');
   };
-  
-  if (isMobile) {
-    return (
-      <SidebarContent>
-        <SidebarMenu>
-          {mobileNavItems.map((item) => (
-            <SidebarMenuItem key={item.href}>
-              <Link href={item.href} passHref>
-                <SidebarMenuButton
-                  asChild
-                  isActive={pathname.startsWith(item.href)}
-                  tooltip={{ children: item.label }}
-                  variant="ghost"
-                >
-                  <div>
-                    <item.icon />
-                    <span className="text-xs">{item.label}</span>
-                  </div>
-                </SidebarMenuButton>
-              </Link>
-            </SidebarMenuItem>
-          ))}
-        </SidebarMenu>
-      </SidebarContent>
-    );
-  }
 
   return (
     <>

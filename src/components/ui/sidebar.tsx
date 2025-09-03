@@ -18,6 +18,7 @@ import {
   TooltipProvider,
   TooltipTrigger,
 } from "@/components/ui/tooltip"
+import { MobileNav } from "../MobileNav"
 
 const SIDEBAR_COOKIE_NAME = "sidebar_state"
 const SIDEBAR_COOKIE_MAX_AGE = 60 * 60 * 24 * 7
@@ -175,7 +176,7 @@ const Sidebar = React.forwardRef<
     },
     ref
   ) => {
-    const { isMobile, state, openMobile, setOpenMobile } = useSidebar()
+    const { isMobile, state } = useSidebar()
 
     if (collapsible === "none") {
       return (
@@ -193,17 +194,7 @@ const Sidebar = React.forwardRef<
     }
 
     if (isMobile) {
-      return (
-        <div
-          className="md:hidden fixed bottom-0 left-0 right-0 z-50 h-16 border-t bg-background"
-          data-sidebar="sidebar"
-          data-mobile="true"
-        >
-          <div className="flex h-full w-full flex-row items-center justify-around">
-            {children}
-          </div>
-        </div>
-      );
+      return <MobileNav />;
     }
 
     return (
