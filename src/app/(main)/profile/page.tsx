@@ -4,7 +4,6 @@
 import { useAuth } from '@/hooks/useAuth';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Settings, LogOut, Trash2, Moon, Sun, Grid3x3 } from 'lucide-react';
 import { useTheme } from 'next-themes';
 import { useRouter } from 'next/navigation';
@@ -44,7 +43,17 @@ export default function ProfilePage() {
     router.push('/signup');
   };
 
+  if (!user) {
+     return (
+      <div className="flex h-screen w-full items-center justify-center bg-background">
+        <div className="h-10 w-10 animate-spin rounded-full border-4 border-primary border-t-transparent"></div>
+      </div>
+    );
+  }
+
   const userPosts = posts.filter(p => p.user.uid === user?.uid);
+  const followersCount = user?.followers?.length || 0;
+  const followingCount = user?.following?.length || 0;
 
   return (
     <div className="theme-profile flex flex-1 flex-col bg-background">
@@ -109,8 +118,8 @@ export default function ProfilePage() {
               
               <div className="hidden md:flex items-center gap-6 text-sm">
                 <p><span className="font-semibold">{userPosts.length}</span> posts</p>
-                <p><span className="font-semibold">256</span> followers</p>
-                <p><span className="font-semibold">189</span> following</p>
+                <p><span className="font-semibold">{followersCount}</span> followers</p>
+                <p><span className="font-semibold">{followingCount}</span> following</p>
               </div>
               
               <div className="hidden md:block">
@@ -135,11 +144,11 @@ export default function ProfilePage() {
                 <p className="text-xs text-muted-foreground">posts</p>
             </div>
             <div className="text-center">
-                <p className="font-semibold">256</p>
+                <p className="font-semibold">{followersCount}</p>
                 <p className="text-xs text-muted-foreground">followers</p>
             </div>
              <div className="text-center">
-                <p className="font-semibold">189</p>
+                <p className="font-semibold">{followingCount}</p>
                 <p className="text-xs text-muted-foreground">following</p>
             </div>
         </div>
@@ -177,3 +186,5 @@ export default function ProfilePage() {
     </div>
   );
 }
+
+    

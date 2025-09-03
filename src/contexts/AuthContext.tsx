@@ -10,7 +10,7 @@ import {
   signInWithEmailAndPassword,
   deleteUser,
 } from 'firebase/auth';
-import { doc, getDoc, setDoc, collection, query, where, getDocs, writeBatch, serverTimestamp, onSnapshot, orderBy, limit, addDoc } from 'firebase/firestore';
+import { doc, getDoc, setDoc, collection, query, where, getDocs, writeBatch, serverTimestamp, onSnapshot, orderBy, limit, addDoc, arrayUnion, arrayRemove, updateDoc } from 'firebase/firestore';
 import { auth, db } from '@/lib/firebase';
 
 
@@ -21,7 +21,9 @@ export interface UserProfile {
   username?: string;
   profile_pic?: string;
   status?: string;
-  friends?: string[]; // Array of friend UIDs
+  friends?: string[]; // Array of friend UIDs for chatting
+  followers?: string[];
+  following?: string[];
 }
 
 export interface Friend {
@@ -88,6 +90,8 @@ interface AuthContextType {
   addMessage: (chatId: string, content: string) => Promise<void>;
   markChatAsRead: (chatId: string) => Promise<void>;
   sendFriendRequest: (userId: string) => Promise<void>;
+  followUser: (targetUserId: string) => Promise<void>;
+  unfollowUser: (targetUserId: string) => Promise<void>;
 }
 
 export const AuthContext = createContext<AuthContextType | undefined>(undefined);
@@ -115,7 +119,9 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
         username: firebaseUser.email?.split('@')[0] || `user_${firebaseUser.uid.substring(0, 6)}`,
         profile_pic: `https://picsum.photos/100/100?random=${Math.floor(Math.random() * 100)}`,
         status: 'Welcome to ChirpChat!',
-        friends: []
+        friends: [],
+        followers: [],
+        following: [],
       };
       await setDoc(userRef, userProfile);
     }
@@ -173,8 +179,16 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     let postsUnsubscribe: () => void;
     let requestsUnsubscribe: () => void;
     let chatsUnsubscribers: (() => void)[] = [];
+    let userUnsubscribe: () => void;
 
     const setupSubscriptions = (currentUser: UserProfile) => {
+      // Subscribe to user profile changes (for followers/following)
+      userUnsubscribe = onSnapshot(doc(db, "users", currentUser.uid), (doc) => {
+        if (doc.exists()) {
+          setUser({ uid: currentUser.uid, ...doc.data() } as UserProfile);
+        }
+      });
+
       // Subscribe to posts
       const postsQuery = query(collection(db, 'posts'), orderBy('createdAt', 'desc'), limit(50));
       postsUnsubscribe = onSnapshot(postsQuery, async (snapshot) => {
@@ -251,6 +265,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
         setPosts([]);
         setRequests([]);
         setChats({});
+        if (userUnsubscribe) userUnsubscribe();
         if (postsUnsubscribe) postsUnsubscribe();
         if (requestsUnsubscribe) requestsUnsubscribe();
         chatsUnsubscribers.forEach(unsub => unsub());
@@ -260,6 +275,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
 
     return () => {
       unsubscribeAuth();
+      if (userUnsubscribe) userUnsubscribe();
       if (postsUnsubscribe) postsUnsubscribe();
       if (requestsUnsubscribe) requestsUnsubscribe();
       chatsUnsubscribers.forEach(unsub => unsub());
@@ -282,8 +298,9 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     const currentUser = auth.currentUser;
     if (currentUser) {
         try {
+            // It's good practice to delete user's data from Firestore as well
+            await deleteDoc(doc(db, "users", currentUser.uid));
             await deleteUser(currentUser);
-            // You might want to delete user's data from Firestore as well
         } catch (error) {
             console.error("Error deleting user:", error);
             throw error;
@@ -320,22 +337,17 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     if (!user) throw new Error("Not authenticated");
     const batch = writeBatch(db);
 
-    // Delete the request
     const requestRef = doc(db, 'friendRequests', request.id);
     batch.delete(requestRef);
 
-    // Add friend to current user
     const currentUserRef = doc(db, 'users', user.uid);
     batch.update(currentUserRef, {
-        friends: [...(user.friends || []), request.from]
+        friends: arrayUnion(request.from)
     });
     
-    // Add current user to the other user's friends list
     const friendUserRef = doc(db, 'users', request.from);
-    const friendDoc = await getDoc(friendUserRef);
-    const friendData = friendDoc.data();
     batch.update(friendUserRef, {
-        friends: [...(friendData?.friends || []), user.uid]
+        friends: arrayUnion(user.uid)
     });
 
     await batch.commit();
@@ -343,7 +355,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   };
 
   const declineFriendRequest = async (request: FriendRequest) => {
-    await writeBatch(db).delete(doc(db, 'friendRequests', request.id)).commit();
+    await deleteDoc(doc(db, 'friendRequests', request.id));
   };
 
   const addMessage = async (friendId: string, content: string) => {
@@ -372,6 +384,30 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     await batch.commit();
   };
 
+  const followUser = async (targetUserId: string) => {
+    if (!user || user.uid === targetUserId) return;
+    const batch = writeBatch(db);
+    const currentUserRef = doc(db, "users", user.uid);
+    const targetUserRef = doc(db, "users", targetUserId);
+
+    batch.update(currentUserRef, { following: arrayUnion(targetUserId) });
+    batch.update(targetUserRef, { followers: arrayUnion(user.uid) });
+
+    await batch.commit();
+  };
+
+  const unfollowUser = async (targetUserId: string) => {
+    if (!user) return;
+    const batch = writeBatch(db);
+    const currentUserRef = doc(db, "users", user.uid);
+    const targetUserRef = doc(db, "users", targetUserId);
+
+    batch.update(currentUserRef, { following: arrayRemove(targetUserId) });
+    batch.update(targetUserRef, { followers: arrayRemove(user.uid) });
+
+    await batch.commit();
+  };
+
   const value = {
     user,
     loading,
@@ -391,7 +427,11 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     addMessage,
     markChatAsRead,
     sendFriendRequest,
+    followUser,
+    unfollowUser,
   };
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 };
+
+    

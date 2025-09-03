@@ -9,6 +9,7 @@ import { suggestContacts, SuggestContactsOutput } from '@/ai/flows/contact-sugge
 import { Avatar, AvatarFallback, AvatarImage } from './ui/avatar';
 import { useToast } from '@/hooks/use-toast';
 import { useAuth } from '@/hooks/useAuth';
+import Link from 'next/link';
 
 export function UserSearch() {
   const [query, setQuery] = useState('');
@@ -91,11 +92,13 @@ export function UserSearch() {
               {results.map((foundUser) => (
                 <li key={foundUser.id} className="flex items-center justify-between p-3">
                   <div className="flex items-center gap-3">
-                    <Avatar>
-                      <AvatarImage src={foundUser.profile_pic} alt={foundUser.username} />
-                      <AvatarFallback>{foundUser.username[0].toUpperCase()}</AvatarFallback>
-                    </Avatar>
-                    <span className="font-medium">{foundUser.username}</span>
+                    <Link href={`/profile/${foundUser.id}`} className="flex items-center gap-3 hover:underline">
+                      <Avatar>
+                        <AvatarImage src={foundUser.profile_pic} alt={foundUser.username} />
+                        <AvatarFallback>{foundUser.username[0].toUpperCase()}</AvatarFallback>
+                      </Avatar>
+                      <span className="font-medium">{foundUser.username}</span>
+                    </Link>
                   </div>
                   <Button 
                     variant="ghost" 
@@ -128,3 +131,5 @@ export function UserSearch() {
     </div>
   );
 }
+
+    
