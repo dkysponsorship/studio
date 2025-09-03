@@ -11,6 +11,8 @@ import {
   signOut, 
   GoogleAuthProvider, 
   signInWithPopup,
+  signInWithRedirect,
+  getRedirectResult,
   deleteUser
 } from 'firebase/auth';
 import { doc, getDoc, setDoc, collection, getDocs, query, where } from 'firebase/firestore';
@@ -188,8 +190,8 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    const unsubscribe = onAuthStateChanged(auth, async (firebaseUser) => {
-      if (firebaseUser) {
+    const handleUser = async (firebaseUser: FirebaseUser | null) => {
+       if (firebaseUser) {
         // User is signed in, see if we have their profile in Firestore
         const userRef = doc(db, "users", firebaseUser.uid);
         const docSnap = await getDoc(userRef);
@@ -217,7 +219,21 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
         setUser(null);
       }
       setLoading(false);
-    });
+    }
+    
+    const unsubscribe = onAuthStateChanged(auth, handleUser);
+
+    // Handle redirect result
+    getRedirectResult(auth)
+      .then((result) => {
+        if (result?.user) {
+            handleUser(result.user);
+        }
+      })
+      .catch((error) => {
+        console.error("Error getting redirect result:", error);
+      });
+
 
     return () => unsubscribe();
   }, []);
@@ -232,7 +248,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
 
   const signInWithGoogle = async () => {
     const provider = new GoogleAuthProvider();
-    await signInWithPopup(auth, provider);
+    await signInWithRedirect(auth, provider);
   };
 
   const logout = async () => {
