@@ -32,44 +32,63 @@ export const AuthContext = createContext<AuthContextType | undefined>(undefined)
 // MOCK AUTH FUNCTIONS
 // In a real app, these would interact with Firebase Auth and Firestore.
 const MOCK_USER_ID = 'mock-user-123';
-let mockUser: UserProfile | null = null;
+
+const getMockUser = (): UserProfile | null => {
+  if (typeof window === 'undefined') return null;
+  const userJson = sessionStorage.getItem('mockUser');
+  return userJson ? JSON.parse(userJson) : null;
+};
+
+const setMockUser = (user: UserProfile | null) => {
+  if (typeof window === 'undefined') return;
+  if (user) {
+    sessionStorage.setItem('mockUser', JSON.stringify(user));
+  } else {
+    sessionStorage.removeItem('mockUser');
+  }
+};
+
 
 const mockLogin = async (email: string, pass: string): Promise<UserProfile> => {
   console.log('Mock login for:', email);
   await new Promise(res => setTimeout(res, 500));
   if (pass === 'error') throw new Error('Invalid password');
-  mockUser = {
+  const user: UserProfile = {
     uid: MOCK_USER_ID,
     email,
     username: 'DemoUser',
     status: 'Ready to chat!',
     profile_pic: 'https://picsum.photos/100/100?random=0',
   };
-  return mockUser;
+  setMockUser(user);
+  return user;
 };
 
 const mockSignup = async (email: string, pass: string): Promise<UserProfile> => {
   console.log('Mock signup for:', email);
   await new Promise(res => setTimeout(res, 500));
   if (pass.length < 6) throw new Error('Password too short');
-  mockUser = {
+  const user: UserProfile = {
     uid: MOCK_USER_ID,
     email,
   };
-  return mockUser;
+  setMockUser(user);
+  return user;
 };
 
 const mockLogout = async () => {
   console.log('Mock logout');
   await new Promise(res => setTimeout(res, 300));
-  mockUser = null;
+  setMockUser(null);
 };
 
 const mockUpdateProfile = async (data: Partial<UserProfile>) => {
   console.log('Mock profile update with:', data);
   await new Promise(res => setTimeout(res, 500));
-  if (mockUser) {
-    mockUser = { ...mockUser, ...data };
+  const currentUser = getMockUser();
+  if (currentUser) {
+    const updatedUser = { ...currentUser, ...data };
+    setMockUser(updatedUser);
   }
 };
 
@@ -81,7 +100,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     // Simulate checking auth state on mount
     const checkAuthState = async () => {
       await new Promise(res => setTimeout(res, 500)); // Simulate latency
-      setUser(mockUser);
+      setUser(getMockUser());
       setLoading(false);
     };
 
@@ -105,9 +124,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   
   const updateUserProfile = async (profileData: Partial<UserProfile>) => {
     await mockUpdateProfile(profileData);
-    if(user) {
-        setUser(prevUser => prevUser ? {...prevUser, ...profileData} : null);
-    }
+    setUser(prevUser => prevUser ? {...prevUser, ...profileData} : null);
   };
 
   const value = {
