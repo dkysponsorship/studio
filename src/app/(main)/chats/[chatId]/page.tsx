@@ -34,7 +34,7 @@ export default function ChatPage({ params }: { params: { chatId: string } }) {
   }
   
   return (
-    <main className="flex flex-1 flex-col h-[calc(100vh_-_4rem)] md:h-screen">
+    <main className="flex flex-1 flex-col">
       <header className="flex items-center justify-between p-3 border-b">
         <div className="flex items-center gap-3">
           <Button asChild variant="ghost" size="icon" className="md:hidden">
