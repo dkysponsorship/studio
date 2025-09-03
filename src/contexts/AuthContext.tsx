@@ -10,7 +10,7 @@ import {
   signInWithEmailAndPassword,
   deleteUser,
 } from 'firebase/auth';
-import { doc, getDoc, setDoc, collection, query, where, getDocs, writeBatch, serverTimestamp, onSnapshot, orderBy, limit, addDoc, arrayUnion, arrayRemove, updateDoc } from 'firebase/firestore';
+import { doc, getDoc, setDoc, collection, query, where, getDocs, writeBatch, serverTimestamp, onSnapshot, orderBy, limit, addDoc, arrayUnion, arrayRemove, updateDoc, deleteDoc } from 'firebase/firestore';
 import { auth, db } from '@/lib/firebase';
 
 
@@ -86,6 +86,7 @@ interface AuthContextType {
   declineFriendRequest: (request: FriendRequest) => Promise<void>;
   addPost: (postData: { caption: string; image: string; dataAiHint: string }) => Promise<void>;
   updatePost: (postId: string, postData: Partial<Post>) => Promise<void>;
+  deletePost: (postId: string) => Promise<void>;
   deleteAccount: () => Promise<void>;
   addMessage: (chatId: string, content: string) => Promise<void>;
   markChatAsRead: (chatId: string) => Promise<void>;
@@ -156,7 +157,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
         throw new Error("You are already friends with this user.");
     }
     
-    // Check if a request already exists
+    // Check if a request already exists from you
     const requestQuery = query(
         collection(db, 'friendRequests'),
         where('from', '==', user.uid),
@@ -166,6 +167,18 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     if (!existingRequest.empty) {
         throw new Error("Friend request already sent.");
     }
+    
+    // Check if a request already exists from them
+    const incomingRequestQuery = query(
+        collection(db, 'friendRequests'),
+        where('from', '==', userId),
+        where('to', '==', user.uid)
+    );
+    const existingIncomingRequest = await getDocs(incomingRequestQuery);
+    if (!existingIncomingRequest.empty) {
+        throw new Error("This user has already sent you a friend request.");
+    }
+
 
     await addDoc(collection(db, 'friendRequests'), {
         from: user.uid,
@@ -185,7 +198,12 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
       // Subscribe to user profile changes (for followers/following)
       userUnsubscribe = onSnapshot(doc(db, "users", currentUser.uid), (doc) => {
         if (doc.exists()) {
-          setUser({ uid: currentUser.uid, ...doc.data() } as UserProfile);
+          const updatedUserProfile = { uid: currentUser.uid, ...doc.data() } as UserProfile;
+          setUser(updatedUserProfile);
+          // Re-fetch friends if the friends list has changed
+          if (JSON.stringify(user?.friends) !== JSON.stringify(updatedUserProfile.friends)) {
+            fetchFriends(updatedUserProfile);
+          }
         }
       });
 
@@ -209,7 +227,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
                 likes: post.likes || 0,
                 comments: post.comments || 0,
                 createdAt: post.createdAt,
-            };
+            } as Post;
         }));
         setPosts(postsData);
       });
@@ -227,13 +245,14 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
             name: fromUserData?.username || 'Unknown',
             avatar: fromUserData?.profile_pic || '',
             dataAiHint: 'person portrait'
-          };
+          } as FriendRequest;
         }));
         setRequests(requestsList);
       });
 
       // Subscribe to chats
       if (currentUser.friends) {
+          chatsUnsubscribers.forEach(unsub => unsub()); // Clear old chat listeners
           chatsUnsubscribers = currentUser.friends.map(friendId => {
               const chatId = [currentUser.uid, friendId].sort().join('_');
               const messagesQuery = query(collection(db, 'chats', chatId, 'messages'), orderBy('timestamp', 'asc'));
@@ -280,7 +299,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
       if (requestsUnsubscribe) requestsUnsubscribe();
       chatsUnsubscribers.forEach(unsub => unsub());
     };
-  }, [fetchFriends]);
+  }, [fetchFriends, user?.friends]);
 
   const login = async (email: string, pass: string) => {
     await signInWithEmailAndPassword(auth, email, pass);
@@ -298,8 +317,8 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     const currentUser = auth.currentUser;
     if (currentUser) {
         try {
-            // It's good practice to delete user's data from Firestore as well
             await deleteDoc(doc(db, "users", currentUser.uid));
+            // Note: Also need to delete user's posts, comments, etc. This is a basic delete.
             await deleteUser(currentUser);
         } catch (error) {
             console.error("Error deleting user:", error);
@@ -311,8 +330,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   const updateUserProfile = async (profileData: Partial<UserProfile>) => {
     if (!user) throw new Error("User not authenticated");
     const userRef = doc(db, "users", user.uid);
-    await setDoc(userRef, profileData, { merge: true });
-    setUser(prevUser => prevUser ? {...prevUser, ...profileData} : null);
+    await updateDoc(userRef, profileData);
   };
   
   const addPost = async (postData: { caption: string; image: string; dataAiHint: string }) => {
@@ -330,8 +348,18 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   
   const updatePost = async (postId: string, postData: Partial<Post>) => {
       const postRef = doc(db, 'posts', postId);
-      await setDoc(postRef, postData, { merge: true });
-  }
+      await updateDoc(postRef, postData);
+  };
+  
+  const deletePost = async (postId: string) => {
+    if (!user) throw new Error("User not authenticated");
+    const postRef = doc(db, 'posts', postId);
+    const postSnap = await getDoc(postRef);
+    if (!postSnap.exists() || postSnap.data().userId !== user.uid) {
+        throw new Error("Post not found or you don't have permission to delete it.");
+    }
+    await deleteDoc(postRef);
+  };
 
   const acceptFriendRequest = async (request: FriendRequest) => {
     if (!user) throw new Error("Not authenticated");
@@ -351,7 +379,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     });
 
     await batch.commit();
-    await fetchFriends(user); // Refresh friends list
+    // The onSnapshot for the user document will trigger a friend list refresh.
   };
 
   const declineFriendRequest = async (request: FriendRequest) => {
@@ -377,6 +405,8 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     const q = query(messagesRef, where('senderId', '==', friendId), where('read', '==', false));
     
     const unreadSnapshot = await getDocs(q);
+    if (unreadSnapshot.empty) return;
+
     const batch = writeBatch(db);
     unreadSnapshot.docs.forEach(doc => {
         batch.update(doc.ref, { read: true });
@@ -423,6 +453,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     declineFriendRequest,
     addPost,
     updatePost,
+    deletePost,
     deleteAccount,
     addMessage,
     markChatAsRead,
@@ -433,5 +464,3 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 };
-
-    

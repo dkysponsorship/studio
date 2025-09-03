@@ -5,19 +5,36 @@ import { useAuth } from '@/hooks/useAuth';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardFooter } from '@/components/ui/card';
-import { Heart, MessageCircle, Send } from 'lucide-react';
+import { Heart, MessageCircle, Send, MoreHorizontal, Trash2 } from 'lucide-react';
 import Image from 'next/image';
 import Link from 'next/link';
 import { useState } from 'react';
 import { useToast } from '@/hooks/use-toast';
 import { cn } from '@/lib/utils';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from "@/components/ui/alert-dialog"
 
 export default function HomePage() {
-  const { posts, updatePost } = useAuth();
-  const [likedPosts, setLikedPosts] = useState<Set<number>>(new Set());
+  const { user, posts, updatePost, deletePost } = useAuth();
+  const [likedPosts, setLikedPosts] = useState<Set<string>>(new Set());
   const { toast } = useToast();
 
-  const handleLikeClick = (postId: number) => {
+  const handleLikeClick = (postId: string) => {
     const post = posts.find(p => p.id === postId);
     if (!post) return;
 
@@ -50,6 +67,23 @@ export default function HomePage() {
     });
   };
 
+  const handleDeletePost = async (postId: string) => {
+    try {
+      await deletePost(postId);
+      toast({
+        title: 'Post Deleted',
+        description: 'Your post has been successfully deleted.',
+      });
+    } catch (error) {
+      console.error(error);
+      toast({
+        title: 'Error',
+        description: 'Could not delete the post.',
+        variant: 'destructive',
+      });
+    }
+  };
+
 
   return (
     <div className="theme-home flex flex-1 justify-center bg-background md:bg-muted/20 py-4 md:py-8">
@@ -57,12 +91,47 @@ export default function HomePage() {
         {posts.length > 0 ? (
           posts.map((post) => (
             <Card key={post.id} className="shadow-none md:shadow-lg border-0 md:border md:rounded-xl">
-              <CardHeader className="flex flex-row items-center gap-3 p-3">
-                <Avatar className="h-8 w-8">
-                  <AvatarImage src={post.user.avatar} alt={post.user.name} />
-                  <AvatarFallback>{post.user.name[0]}</AvatarFallback>
-                </Avatar>
-                <span className="font-semibold text-sm">{post.user.name}</span>
+              <CardHeader className="flex flex-row items-center justify-between gap-3 p-3">
+                 <Link href={post.user.uid === user?.uid ? `/profile` : `/profile/${post.user.uid}`} className="flex items-center gap-3">
+                    <Avatar className="h-8 w-8">
+                    <AvatarImage src={post.user.avatar} alt={post.user.name} />
+                    <AvatarFallback>{post.user.name[0]}</AvatarFallback>
+                    </Avatar>
+                    <span className="font-semibold text-sm">{post.user.name}</span>
+                </Link>
+                {post.user.uid === user?.uid && (
+                   <AlertDialog>
+                    <DropdownMenu>
+                      <DropdownMenuTrigger asChild>
+                        <Button variant="ghost" size="icon" className="h-8 w-8">
+                          <MoreHorizontal />
+                        </Button>
+                      </DropdownMenuTrigger>
+                      <DropdownMenuContent align="end">
+                        <AlertDialogTrigger asChild>
+                            <DropdownMenuItem className="text-destructive focus:bg-destructive/10 focus:text-destructive">
+                                <Trash2 className="mr-2 h-4 w-4" />
+                                <span>Delete</span>
+                            </DropdownMenuItem>
+                        </AlertDialogTrigger>
+                      </DropdownMenuContent>
+                    </DropdownMenu>
+                    <AlertDialogContent>
+                        <AlertDialogHeader>
+                        <AlertDialogTitle>Are you sure?</AlertDialogTitle>
+                        <AlertDialogDescription>
+                            This action cannot be undone. This will permanently delete your post.
+                        </AlertDialogDescription>
+                        </AlertDialogHeader>
+                        <AlertDialogFooter>
+                        <AlertDialogCancel>Cancel</AlertDialogCancel>
+                        <AlertDialogAction onClick={() => handleDeletePost(post.id)} className="bg-destructive hover:bg-destructive/90">
+                            Delete
+                        </AlertDialogAction>
+                        </AlertDialogFooter>
+                    </AlertDialogContent>
+                   </AlertDialog>
+                )}
               </CardHeader>
               <CardContent className="p-0">
                 <div className="relative aspect-square">
