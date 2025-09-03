@@ -8,9 +8,18 @@ import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
 import { Pen, MessageSquare, Users, Group } from 'lucide-react';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 
 export default function HomePage() {
   const { user } = useAuth();
+  const router = useRouter();
+
+  const isMobile = typeof window !== 'undefined' && window.innerWidth < 768;
+
+  if (isMobile) {
+    router.replace('/profile');
+    return null;
+  }
 
   return (
     <div className="flex flex-1 flex-col bg-background p-4 md:p-6 lg:p-8">
@@ -75,7 +84,7 @@ export default function HomePage() {
                 <CardHeader>
                   <CardTitle>Privacy Settings</CardTitle>
                   <CardDescription>Control your visibility on ChirpChat.</CardDescription>
-                </CardHeader>
+                </Header>
                 <CardContent className="space-y-6">
                   <div className="flex items-center justify-between rounded-lg border p-4">
                     <div className="space-y-0.5">

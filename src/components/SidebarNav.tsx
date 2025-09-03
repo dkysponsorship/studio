@@ -26,6 +26,14 @@ const navItems = [
   { href: '/groups', icon: Group, label: 'Groups' },
 ];
 
+const mobileNavItems = [
+  { href: '/home', icon: Home, label: 'Home' },
+  { href: '/chats', icon: MessageSquare, label: 'Chats' },
+  { href: '/friends', icon: Users, label: 'Friends' },
+  { href: '/groups', icon: Group, label: 'Groups' },
+  { href: '/profile', icon: User, label: 'Profile' }
+];
+
 export function SidebarNav() {
   const pathname = usePathname();
   const { user, logout } = useAuth();
@@ -38,8 +46,6 @@ export function SidebarNav() {
     router.push('/login');
   };
   
-  const mobileNavItems = [...navItems, { href: '/home', icon: User, label: 'Profile' }];
-
   return (
     <>
       <SidebarHeader className="p-4">
