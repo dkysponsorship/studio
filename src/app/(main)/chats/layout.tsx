@@ -9,6 +9,7 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { cn } from '@/lib/utils';
 import { useAuth } from '@/hooks/useAuth';
+import type { Timestamp } from 'firebase/firestore';
 
 export default function ChatsLayout({
   children,
@@ -21,6 +22,15 @@ export default function ChatsLayout({
   
   // Combine friends and other potential chat partners if any
   const chatUsers = [...friends]; 
+
+  const formatTimestamp = (timestamp: any) => {
+    if (!timestamp) return '';
+    if (typeof timestamp === 'string') return timestamp;
+    if (timestamp.toDate && typeof timestamp.toDate === 'function') {
+      return timestamp.toDate().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+    }
+    return '';
+  };
 
   return (
     <div className="theme-chats flex h-full bg-background text-foreground">
@@ -59,7 +69,7 @@ export default function ChatsLayout({
                 <div className="flex-1 overflow-hidden">
                   <div className="flex justify-between">
                     <h3 className="font-semibold">{chatUser.name}</h3>
-                    {lastMessage && <p className="text-xs text-muted-foreground">{lastMessage.timestamp}</p>}
+                    {lastMessage && <p className="text-xs text-muted-foreground">{formatTimestamp(lastMessage.timestamp)}</p>}
                   </div>
                   <div className="flex justify-between items-center">
                     <p className={cn("text-sm text-muted-foreground truncate", hasUnread && "font-bold text-foreground")}>
