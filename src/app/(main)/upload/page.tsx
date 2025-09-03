@@ -72,7 +72,7 @@ export default function UploadPage() {
   };
 
   return (
-    <div className="flex flex-1 items-center justify-center bg-muted/20 p-4 md:p-6 lg:p-8">
+    <div className="theme-upload flex flex-1 items-center justify-center bg-muted/20 p-4 md:p-6 lg:p-8">
       <Card className="w-full max-w-2xl shadow-xl">
         <CardHeader>
           <CardTitle className="font-headline text-3xl">Create a New Post</CardTitle>

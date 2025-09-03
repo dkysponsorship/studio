@@ -51,7 +51,7 @@ export default function HomePage() {
 
 
   return (
-    <div className="flex flex-1 justify-center bg-muted/20 p-4 md:p-6 lg:p-8">
+    <div className="theme-home flex flex-1 justify-center bg-muted/20 p-4 md:p-6 lg:p-8">
       <div className="w-full max-w-2xl space-y-8">
         {posts.length > 0 ? (
           posts.map((post) => (

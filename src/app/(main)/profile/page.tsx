@@ -46,7 +46,7 @@ export default function ProfilePage() {
   const userPosts = posts.filter(p => p.user.uid === user?.uid);
 
   return (
-    <div className="flex flex-1 flex-col bg-background">
+    <div className="theme-profile flex flex-1 flex-col bg-background">
       <div className="mx-auto w-full max-w-4xl">
         {/* Profile Header */}
         <header className="px-4 py-6 md:px-6">

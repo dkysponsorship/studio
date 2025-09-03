@@ -12,7 +12,7 @@ const groups = [
 
 export default function GroupsPage() {
   return (
-    <div className="flex flex-1 flex-col bg-background p-4 md:p-6 lg:p-8">
+    <div className="theme-groups flex flex-1 flex-col bg-background p-4 md:p-6 lg:p-8">
       <div className="mx-auto w-full max-w-6xl">
         <header className="mb-8 flex items-center justify-between">
           <div>

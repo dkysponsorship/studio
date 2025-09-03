@@ -29,7 +29,7 @@ export default function ChatsLayout({
   // Let's assume for now we only show established friends
 
   return (
-    <div className="flex h-full bg-background text-foreground">
+    <div className="theme-chats flex h-full bg-background text-foreground">
       <aside className={cn(
         "w-full md:w-1/3 lg:w-1/4 flex-col border-r border-border h-full",
         isChatPage ? 'hidden md:flex' : 'flex'
