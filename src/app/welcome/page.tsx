@@ -8,7 +8,7 @@ import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle }
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
-import { Pen } from 'lucide-react';
+import { Pen, Loader2 } from 'lucide-react';
 
 export default function WelcomePage() {
   const [username, setUsername] = useState('');
@@ -24,12 +24,16 @@ export default function WelcomePage() {
       setError('User not found. Please log in again.');
       return;
     }
+    if (!username.trim()) {
+      setError('Username is required.');
+      return;
+    }
     setLoading(true);
     setError('');
     try {
-      await updateUserProfile({ username, status, profile_pic: '' }); // a real app would handle image upload
+      await updateUserProfile({ username, status }); // Profile picture is already set from Google/default
       router.push('/home');
-    } catch (err)
+    } catch (err) {
       setError('Failed to update profile. Please try again.');
       console.error(err);
     } finally {
@@ -58,8 +62,8 @@ export default function WelcomePage() {
             <div className="flex justify-center">
               <div className="relative">
                 <Avatar className="h-28 w-28 border-4 border-muted">
-                  <AvatarImage src="" alt="Profile picture" />
-                  <AvatarFallback className="text-4xl">{username ? username[0].toUpperCase() : '?'}</AvatarFallback>
+                  <AvatarImage src={user?.profile_pic} alt="Profile picture" />
+                  <AvatarFallback className="text-4xl">{username ? username[0].toUpperCase() : user?.username?.[0].toUpperCase() || '?'}</AvatarFallback>
                 </Avatar>
                 <Button type="button" size="icon" className="absolute bottom-0 right-0 rounded-full">
                   <Pen className="h-4 w-4" />
@@ -71,7 +75,7 @@ export default function WelcomePage() {
               <Input
                 id="username"
                 placeholder="Choose a unique username"
-                value={username}
+                defaultValue={user.username || ''}
                 onChange={(e) => setUsername(e.target.value)}
                 required
                 disabled={loading}
@@ -87,11 +91,16 @@ export default function WelcomePage() {
                 disabled={loading}
               />
             </div>
-            {error && <p className="text-sm text-destructive">{error}</p>}
+            {error && <p className="text-sm text-center text-destructive">{error}</p>}
           </CardContent>
           <CardFooter>
             <Button type="submit" className="w-full" disabled={loading}>
-              {loading ? 'Saving...' : 'Save and Continue'}
+              {loading ? (
+                <>
+                  <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                  Saving...
+                </>
+              ) : 'Save and Continue'}
             </Button>
           </CardFooter>
         </form>
