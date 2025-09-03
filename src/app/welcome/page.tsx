@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { useAuth } from '@/hooks/use-auth';
+import { useAuth } from '@/hooks/useAuth';
 import { useRouter } from 'next/navigation';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
@@ -29,7 +29,7 @@ export default function WelcomePage() {
     try {
       await updateUserProfile({ username, status, profile_pic: '' }); // a real app would handle image upload
       router.push('/home');
-    } catch (err) {
+    } catch (err)
       setError('Failed to update profile. Please try again.');
       console.error(err);
     } finally {
