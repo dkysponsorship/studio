@@ -13,7 +13,7 @@ import { useToast } from '@/hooks/use-toast';
 import { useAuth } from '@/hooks/useAuth';
 
 
-// Mock data, in a real app this would come from an API
+// This is the mock data for user profiles, which we'll keep for now to get avatars and names.
 const chatUsers = [
   { id: 1, name: 'Alice', avatar: 'https://picsum.photos/100/100?random=1' },
   { id: 2, name: 'Bob', avatar: 'https://picsum.photos/100/100?random=2' },
@@ -22,7 +22,8 @@ const chatUsers = [
 ];
 
 
-export default function ChatPage({ params: { chatId } }: { params: { chatId: string } }) {
+export default function ChatPage({ params }: { params: { chatId: string } }) {
+  const { chatId } = params;
   const { chats, addMessage, markChatAsRead } = useAuth();
   
   const chatInfo = chatUsers.find(c => c.id.toString() === chatId);
