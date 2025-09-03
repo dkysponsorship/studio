@@ -66,10 +66,10 @@ export function SidebarNav() {
                   variant="ghost"
                   className="md:justify-start justify-center"
                 >
-                  <>
+                  <div>
                     <item.icon />
                     <span className="md:inline-block hidden text-xs">{item.label}</span>
-                  </>
+                  </div>
                 </SidebarMenuButton>
               </Link>
             </SidebarMenuItem>
