@@ -3,12 +3,13 @@
 import { useAuth } from '@/hooks/useAuth';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle, CardFooter } from '@/components/ui/card';
+import { Card, CardContent, CardHeader, CardFooter } from '@/components/ui/card';
 import { Heart, MessageCircle, Send } from 'lucide-react';
 import Image from 'next/image';
 import Link from 'next/link';
 import { useState } from 'react';
 import { useToast } from '@/hooks/use-toast';
+import { cn } from '@/lib/utils';
 
 export default function HomePage() {
   const { posts, updatePost } = useAuth();
@@ -91,7 +92,7 @@ export default function HomePage() {
                     <span className="font-semibold">{post.user.name}</span>{' '}
                     {post.caption}
                   </p>
-                  <Link href="#" className="text-sm text-muted-foreground" onClick={handleCommentClick}>
+                  <Link href="#" className="text-sm text-muted-foreground" onClick={(e) => { e.preventDefault(); handleCommentClick(); }}>
                     View all {post.comments} comments
                   </Link>
                 </div>
