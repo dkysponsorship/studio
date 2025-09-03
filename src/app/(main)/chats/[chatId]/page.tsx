@@ -34,8 +34,8 @@ export default function ChatPage({ params }: { params: { chatId: string } }) {
   }
   
   return (
-    <main className="flex flex-1 flex-col">
-      <header className="flex items-center justify-between p-3 border-b">
+    <div className="flex flex-col flex-1 bg-background">
+      <header className="flex items-center justify-between p-3 border-b shrink-0">
         <div className="flex items-center gap-3">
           <Button asChild variant="ghost" size="icon" className="md:hidden">
             <Link href="/chats">
@@ -51,21 +51,21 @@ export default function ChatPage({ params }: { params: { chatId: string } }) {
             <p className="text-xs text-muted-foreground">Online</p>
           </div>
         </div>
-        <div className="flex items-center gap-2">
-        </div>
       </header>
-      <ScrollArea className="flex-1 p-4 bg-muted/20">
-        <div className="space-y-4">
-            {messages.map(message => (
-                <div key={message.id} className={cn("flex w-max max-w-[75%] flex-col gap-2 rounded-lg px-3 py-2 text-sm", message.self ? "ml-auto bg-primary text-primary-foreground" : "bg-muted")}>
-                    {!message.self && <p className="font-bold">{message.sender}</p>}
-                    <p>{message.content}</p>
-                    <p className={cn("text-xs self-end", message.self ? "text-primary-foreground/80" : "text-muted-foreground")}>{message.timestamp}</p>
-                </div>
-            ))}
-        </div>
-      </ScrollArea>
-      <footer className="p-3 border-t">
+      <div className="flex-1 overflow-y-auto bg-muted/20">
+        <ScrollArea className="h-full p-4">
+          <div className="space-y-4">
+              {messages.map(message => (
+                  <div key={message.id} className={cn("flex w-max max-w-[75%] flex-col gap-2 rounded-lg px-3 py-2 text-sm", message.self ? "ml-auto bg-primary text-primary-foreground" : "bg-muted")}>
+                      {!message.self && <p className="font-bold">{message.sender}</p>}
+                      <p>{message.content}</p>
+                      <p className={cn("text-xs self-end", message.self ? "text-primary-foreground/80" : "text-muted-foreground")}>{message.timestamp}</p>
+                  </div>
+              ))}
+          </div>
+        </ScrollArea>
+      </div>
+      <footer className="p-3 border-t shrink-0">
         <div className="relative">
           <Input placeholder="Type a message..." className="pr-24" />
           <div className="absolute right-2 top-1/2 -translate-y-1/2 flex items-center">
@@ -78,6 +78,6 @@ export default function ChatPage({ params }: { params: { chatId: string } }) {
           </div>
         </div>
       </footer>
-    </main>
+    </div>
   );
 }
