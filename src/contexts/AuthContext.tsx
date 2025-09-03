@@ -179,6 +179,7 @@ const initialChats: Record<string, Chat> = {
   }
 };
 
+const GOOGLE_SIGN_IN_PENDING_KEY = 'googleSignInPending';
 
 export const AuthProvider = ({ children }: { children: ReactNode }) => {
   const [user, setUser] = useState<UserProfile | null>(null);
@@ -188,89 +189,58 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   const [chats, setChats] = useState<Record<string, Chat>>({});
   const [loading, setLoading] = useState(true);
 
-  const handleUserProfile = async (firebaseUser: FirebaseUser, isNewUser: boolean = false) => {
+  const handleUserProfile = async (firebaseUser: FirebaseUser) => {
     if (!firebaseUser) {
       setUser(null);
       return;
     }
     const userRef = doc(db, "users", firebaseUser.uid);
+    const docSnap = await getDoc(userRef);
     let userProfile: UserProfile;
 
-    if (!isNewUser) {
-      const docSnap = await getDoc(userRef);
-      if (docSnap.exists()) {
-        userProfile = { uid: firebaseUser.uid, ...docSnap.data() } as UserProfile;
-      } else {
-        // This case handles users who signed up but might not have a profile doc yet
-        isNewUser = true; 
-      }
-    }
-    
-    // Create profile if it's a new user or the doc was missing
-    if (isNewUser) {
-       userProfile = {
-            uid: firebaseUser.uid,
-            email: firebaseUser.email,
-            username: firebaseUser.displayName || firebaseUser.email?.split('@')[0] || 'New User',
-            profile_pic: firebaseUser.photoURL || `https://picsum.photos/100/100?random=${Math.floor(Math.random() * 100)}`,
-            status: 'Welcome to ChirpChat!'
-        };
-        await setDoc(userRef, userProfile, { merge: true });
+    if (docSnap.exists()) {
+      userProfile = { uid: firebaseUser.uid, ...docSnap.data() } as UserProfile;
+    } else {
+      // Create profile if it doesn't exist (new user)
+      userProfile = {
+        uid: firebaseUser.uid,
+        email: firebaseUser.email,
+        username: firebaseUser.displayName || firebaseUser.email?.split('@')[0] || 'New User',
+        profile_pic: firebaseUser.photoURL || `https://picsum.photos/100/100?random=${Math.floor(Math.random() * 100)}`,
+        status: 'Welcome to ChirpChat!'
+      };
+      await setDoc(userRef, userProfile, { merge: true });
     }
 
-    setUser(userProfile!);
+    setUser(userProfile);
 
-    // Load mock data for now
+    // Load mock data
     setFriends(getMockData<Friend[]>('mockFriends', initialFriends));
     setRequests(getMockData<FriendRequest[]>('mockRequests', initialRequests));
     setPosts(getMockData<Post[]>('mockPosts', initialPosts));
     setChats(getMockData<Record<string, Chat>>('mockChats', initialChats));
   };
-  
+
   useEffect(() => {
-    const initializeAuth = async () => {
-      setLoading(true);
-      try {
-        const result = await getRedirectResult(auth);
-        // If we get a result, a user signed in via redirect.
-        if (result && result.user) {
-          const isNewUser = result.additionalUserInfo?.isNewUser || false;
-          await handleUserProfile(result.user, isNewUser);
-          setLoading(false);
-          // Return early to prevent the onAuthStateChanged listener from running immediately
-          // as it will run anyway and we have already handled the user.
-          return;
-        }
-      } catch (error) {
-        console.error("Error getting redirect result:", error);
+    // If we're coming back from a Google Sign-In redirect, we want to show a loading state
+    // until onAuthStateChanged finishes.
+    if (sessionStorage.getItem(GOOGLE_SIGN_IN_PENDING_KEY) === 'true') {
+        setLoading(true);
+    }
+
+    const unsubscribe = onAuthStateChanged(auth, async (firebaseUser) => {
+      if (firebaseUser) {
+        await handleUserProfile(firebaseUser);
+      } else {
+        setUser(null);
       }
-      
-      // If there was no redirect result, set up the normal auth state listener.
-      const unsubscribe = onAuthStateChanged(auth, async (firebaseUser) => {
-        if (firebaseUser) {
-          // If the user is already being handled (e.g. from redirect), don't re-handle
-          if (firebaseUser.uid !== user?.uid) {
-            await handleUserProfile(firebaseUser);
-          }
-        } else {
-          setUser(null);
-        }
-        setLoading(false);
-      });
+      setLoading(false);
+      sessionStorage.removeItem(GOOGLE_SIGN_IN_PENDING_KEY);
+    });
 
-      return unsubscribe;
-    };
-
-    const unsubscribePromise = initializeAuth();
-    
-    return () => {
-      unsubscribePromise.then(unsubscribe => {
-        if (unsubscribe) {
-          unsubscribe();
-        }
-      });
-    };
+    return () => unsubscribe();
   }, []);
+
 
   const login = async (email: string, pass: string) => {
     await signInWithEmailAndPassword(auth, email, pass);
@@ -278,11 +248,13 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
 
   const signup = async (email: string, pass: string) => {
     const cred = await createUserWithEmailAndPassword(auth, email, pass);
-    await handleUserProfile(cred.user, true);
+    await handleUserProfile(cred.user);
   };
 
   const signInWithGoogle = async () => {
     const provider = new GoogleAuthProvider();
+    // Set a flag in session storage to indicate a redirect is about to happen.
+    sessionStorage.setItem(GOOGLE_SIGN_IN_PENDING_KEY, 'true');
     await signInWithRedirect(auth, provider);
   };
 
