@@ -6,9 +6,8 @@ import {
   onAuthStateChanged, 
   User as FirebaseUser, 
   signOut,
-  RecaptchaVerifier,
-  signInWithPhoneNumber,
-  ConfirmationResult,
+  createUserWithEmailAndPassword,
+  signInWithEmailAndPassword,
   deleteUser,
 } from 'firebase/auth';
 import { doc, getDoc, setDoc } from 'firebase/firestore';
@@ -18,7 +17,7 @@ import { auth, db } from '@/lib/firebase';
 // Our custom user profile stored in Firestore
 export interface UserProfile {
   uid: string;
-  phoneNumber: string | null;
+  email: string | null;
   username?: string;
   profile_pic?: string;
   status?: string;
@@ -69,8 +68,8 @@ interface AuthContextType {
   requests: FriendRequest[];
   posts: Post[];
   chats: Record<string, Chat>;
-  sendOtp: (phoneNumber: string) => Promise<void>;
-  confirmOtp: (otp: string) => Promise<void>;
+  login: (email: string, pass: string) => Promise<void>;
+  signup: (email: string, pass: string) => Promise<void>;
   logout: () => Promise<void>;
   updateUserProfile: (profileData: Partial<UserProfile>) => Promise<void>;
   acceptFriendRequest: (request: FriendRequest) => void;
@@ -175,12 +174,6 @@ const initialChats: Record<string, Chat> = {
   }
 };
 
-declare global {
-    interface Window {
-        recaptchaVerifier?: RecaptchaVerifier;
-        confirmationResult?: ConfirmationResult;
-    }
-}
 
 export const AuthProvider = ({ children }: { children: ReactNode }) => {
   const [user, setUser] = useState<UserProfile | null>(null);
@@ -189,21 +182,6 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   const [posts, setPosts] = useState<Post[]>([]);
   const [chats, setChats] = useState<Record<string, Chat>>({});
   const [loading, setLoading] = useState(true);
-
-  const setupRecaptcha = () => {
-    if (!window.recaptchaVerifier) {
-      window.recaptchaVerifier = new RecaptchaVerifier(auth, 'recaptcha-container', {
-        'size': 'invisible',
-        'callback': (response: any) => {
-          // reCAPTCHA solved, allow signInWithPhoneNumber.
-        },
-        'expired-callback': () => {
-          // Response expired. Ask user to solve reCAPTCHA again.
-        }
-      });
-    }
-    return window.recaptchaVerifier;
-  };
 
   const handleUserProfile = async (firebaseUser: FirebaseUser) => {
     if (!firebaseUser) {
@@ -220,8 +198,8 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
       // Create profile if it doesn't exist (new user)
       userProfile = {
         uid: firebaseUser.uid,
-        phoneNumber: firebaseUser.phoneNumber,
-        username: `user_${firebaseUser.uid.substring(0, 6)}`,
+        email: firebaseUser.email,
+        username: firebaseUser.email?.split('@')[0] || `user_${firebaseUser.uid.substring(0, 6)}`,
         profile_pic: `https://picsum.photos/100/100?random=${Math.floor(Math.random() * 100)}`,
         status: 'Welcome to ChirpChat!'
       };
@@ -239,33 +217,25 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
 
   useEffect(() => {
     const unsubscribe = onAuthStateChanged(auth, async (firebaseUser) => {
+      setLoading(true);
       if (firebaseUser) {
-        setLoading(true);
         await handleUserProfile(firebaseUser);
-        setLoading(false);
       } else {
         setUser(null);
-        setLoading(false);
       }
+      setLoading(false);
     });
 
     return () => unsubscribe();
   }, []);
 
-
-  const sendOtp = async (phoneNumber: string) => {
-    const recaptchaVerifier = setupRecaptcha();
-    const confirmationResult = await signInWithPhoneNumber(auth, phoneNumber, recaptchaVerifier);
-    window.confirmationResult = confirmationResult;
+  const login = async (email: string, pass: string) => {
+    await signInWithEmailAndPassword(auth, email, pass);
   };
 
-  const confirmOtp = async (otp: string) => {
-    if (window.confirmationResult) {
-      await window.confirmationResult.confirm(otp);
-      // onAuthStateChanged will handle the rest
-    } else {
-      throw new Error("No OTP confirmation result found. Please send the OTP first.");
-    }
+  const signup = async (email: string, pass:string) => {
+    await createUserWithEmailAndPassword(auth, email, pass);
+    // onAuthStateChanged will handle profile creation
   };
 
   const logout = async () => {
@@ -382,8 +352,8 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     requests,
     posts,
     chats,
-    sendOtp,
-    confirmOtp,
+    login,
+    signup,
     logout,
     updateUserProfile,
     acceptFriendRequest,

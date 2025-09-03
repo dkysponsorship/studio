@@ -1,7 +1,7 @@
 
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useAuth } from '@/hooks/useAuth';
 import { useRouter } from 'next/navigation';
 import { Button } from '@/components/ui/button';
@@ -20,6 +20,12 @@ export default function WelcomePage() {
   const { user, updateUserProfile } = useAuth();
   const router = useRouter();
   const { toast } = useToast();
+
+  useEffect(() => {
+    if (user) {
+      setUsername(user.username || '');
+    }
+  }, [user]);
 
   const handleProfileSetup = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -85,7 +91,7 @@ export default function WelcomePage() {
               <Input
                 id="username"
                 placeholder="Choose a unique username"
-                defaultValue={user.username || ''}
+                value={username}
                 onChange={(e) => setUsername(e.target.value)}
                 required
                 disabled={loading}
