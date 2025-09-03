@@ -21,8 +21,7 @@ const chatUsers = [
 ];
 
 
-export default function ChatPage({ params }: { params: { chatId: string } }) {
-  const { chatId } = params;
+export default function ChatPage({ params: { chatId } }: { params: { chatId: string } }) {
   const { chats, addMessage, markChatAsRead } = useAuth();
   
   const chatInfo = chatUsers.find(c => c.id === chatId);
