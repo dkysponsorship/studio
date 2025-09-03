@@ -2,7 +2,6 @@
 'use client';
 
 import { useState, useRef, useEffect } from 'react';
-import { useParams } from 'next/navigation';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -12,18 +11,13 @@ import { ArrowLeft, Paperclip, SendHorizonal, Check, CheckCheck } from 'lucide-r
 import Link from 'next/link';
 import { useToast } from '@/hooks/use-toast';
 import { useAuth } from '@/hooks/useAuth';
-import { Friend } from '@/contexts/AuthContext';
 
+export default function ChatPage({ params }: { params: { chatId: string } }) {
+  const { chatId } = params;
 
-export default function ChatPage() {
-  const params = useParams();
-  const chatId = params.chatId as string;
+  const { chats, friends, addMessage, markChatAsRead } = useAuth();
 
-  const { chats, addMessage, markChatAsRead, friends } = useAuth();
-  
-  // Find the user info from the friends list
   const chatInfo = friends.find(f => f.id.toString() === chatId);
-
   const currentChat = chats[chatId];
   const messages = currentChat ? currentChat.messages : [];
 
@@ -32,7 +26,8 @@ export default function ChatPage() {
   const { toast } = useToast();
   
   useEffect(() => {
-    // When the component mounts, mark the chat as read.
+    // When the component mounts or chatId changes, mark the chat as read.
+    // This hook prevents the infinite re-render loop.
     if (chatId) {
       markChatAsRead(chatId);
     }
@@ -61,7 +56,6 @@ export default function ChatPage() {
         title: 'Feature coming soon!',
         description: `File attachment for "${file.name}" is not yet implemented.`,
       });
-      // Reset the input value so the same file can be selected again
       e.target.value = '';
     }
   };
