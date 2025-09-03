@@ -1,3 +1,4 @@
+
 'use client';
 
 import React, { createContext, useState, useEffect, ReactNode } from 'react';
@@ -12,7 +13,7 @@ import {
   signInWithPopup,
   deleteUser
 } from 'firebase/auth';
-import { doc, getDoc, setDoc } from 'firebase/firestore';
+import { doc, getDoc, setDoc, collection, getDocs, query, where } from 'firebase/firestore';
 import { auth, db } from '@/lib/firebase';
 
 
@@ -48,12 +49,27 @@ export interface Post {
     comments: number;
 }
 
+export interface Message {
+  id: number;
+  sender: string;
+  content: string;
+  timestamp: string;
+  self: boolean;
+}
+
+export interface Chat {
+  id: string;
+  messages: Message[];
+}
+
+
 interface AuthContextType {
   user: UserProfile | null;
   loading: boolean;
   friends: Friend[];
   requests: FriendRequest[];
   posts: Post[];
+  chats: Record<string, Chat>;
   login: (email: string, pass: string) => Promise<void>;
   signup: (email: string, pass: string) => Promise<void>;
   signInWithGoogle: () => Promise<void>;
@@ -64,6 +80,7 @@ interface AuthContextType {
   addPost: (postData: { caption: string; image: string; dataAiHint: string }) => void;
   updatePost: (postId: number, postData: Partial<Post>) => void;
   deleteAccount: () => Promise<void>;
+  addMessage: (chatId: string, content: string) => void;
 }
 
 export const AuthContext = createContext<AuthContextType | undefined>(undefined);
@@ -123,12 +140,27 @@ const initialPosts: Post[] = [
   },
 ];
 
+const initialChats: Record<string, Chat> = {
+  '1': {
+    id: '1',
+    messages: [
+      { id: 1, sender: 'Alice', content: 'Hey, how are you?', timestamp: '10:30 AM', self: false },
+      { id: 2, sender: 'Self', content: 'I am good, thanks for asking! How about you?', timestamp: '10:31 AM', self: true },
+      { id: 3, sender: 'Alice', content: 'Doing great! Just working on the new project.', timestamp: '10:32 AM', self: false },
+      { id: 4, sender: 'Self', content: 'That sounds exciting! I saw the designs, they look amazing.', timestamp: '10:33 AM', self: true },
+      { id: 5, sender: 'Alice', content: 'Thanks! I am glad you like them.', timestamp: '10:34 AM', self: false },
+      { id: 6, sender: 'Alice', content: 'See you tomorrow!', timestamp: '10:42 AM', self: false },
+    ]
+  }
+};
+
 
 export const AuthProvider = ({ children }: { children: ReactNode }) => {
   const [user, setUser] = useState<UserProfile | null>(null);
   const [friends, setFriends] = useState<Friend[]>([]);
   const [requests, setRequests] = useState<FriendRequest[]>([]);
   const [posts, setPosts] = useState<Post[]>([]);
+  const [chats, setChats] = useState<Record<string, Chat>>({});
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
@@ -155,6 +187,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
         setFriends(getMockData<Friend[]>('mockFriends', initialFriends));
         setRequests(getMockData<FriendRequest[]>('mockRequests', initialRequests));
         setPosts(getMockData<Post[]>('mockPosts', initialPosts));
+        setChats(getMockData<Record<string, Chat>>('mockChats', initialChats));
       } else {
         // User is signed out
         setUser(null);
@@ -185,7 +218,13 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   const deleteAccount = async () => {
     const currentUser = auth.currentUser;
     if (currentUser) {
-        await deleteUser(currentUser);
+        try {
+            await deleteUser(currentUser);
+        } catch (error) {
+            console.error("Error deleting user:", error);
+            // This might fail if the user needs to re-authenticate.
+            // You might want to show a message to the user in this case.
+        }
     }
   };
   
@@ -235,12 +274,33 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     setMockData('mockRequests', newRequests);
   };
 
+  const addMessage = (chatId: string, content: string) => {
+    const newMsg: Message = {
+      id: Date.now(),
+      sender: 'Self',
+      content: content.trim(),
+      timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+      self: true,
+    };
+
+    const newChats = { ...chats };
+    if (!newChats[chatId]) {
+      newChats[chatId] = { id: chatId, messages: [] };
+    }
+    newChats[chatId].messages.push(newMsg);
+
+    setChats(newChats);
+    setMockData('mockChats', newChats);
+  };
+
+
   const value = {
     user,
     loading,
     friends,
     requests,
     posts,
+    chats,
     login,
     signup,
     signInWithGoogle,
@@ -251,6 +311,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     addPost,
     updatePost,
     deleteAccount,
+    addMessage,
   };
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

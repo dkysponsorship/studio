@@ -1,7 +1,7 @@
 
 'use client';
 
-import { useState, useRef } from 'react';
+import { useState, useRef, use } from 'react';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -10,51 +10,38 @@ import { cn } from '@/lib/utils';
 import { ArrowLeft, Paperclip, SendHorizonal } from 'lucide-react';
 import Link from 'next/link';
 import { useToast } from '@/hooks/use-toast';
+import { useAuth } from '@/hooks/useAuth';
 
 
 // Mock data, in a real app this would come from an API
-const chats = [
+const chatUsers = [
   { id: 1, name: 'Alice', avatar: 'https://picsum.photos/100/100?random=1' },
   { id: 2, name: 'Bob', avatar: 'https://picsum.photos/100/100?random=2' },
   { id: 3, name: 'Charlie', avatar: 'https://picsum.photos/100/100?random=3' },
   { id: 4, name: 'Diana', avatar: 'https://picsum.photos/100/100?random=4' },
 ];
 
-const initialMessages = [
-    { id: 1, sender: 'Alice', content: 'Hey, how are you?', timestamp: '10:30 AM', self: false },
-    { id: 2, sender: 'Self', content: 'I am good, thanks for asking! How about you?', timestamp: '10:31 AM', self: true },
-    { id: 3, sender: 'Alice', content: 'Doing great! Just working on the new project.', timestamp: '10:32 AM', self: false },
-    { id: 4, sender: 'Self', content: 'That sounds exciting! I saw the designs, they look amazing.', timestamp: '10:33 AM', self: true },
-    { id: 5, sender: 'Alice', content: 'Thanks! I am glad you like them.', timestamp: '10:34 AM', self: false },
-    { id: 6, sender: 'Alice', content: 'See you tomorrow!', timestamp: '10:42 AM', self: false },
-];
-
 
 export default function ChatPage({ params }: { params: { chatId: string } }) {
   const { chatId } = params;
-  const chat = chats.find(c => c.id.toString() === chatId);
-  const [messages, setMessages] = useState(initialMessages);
+  const { chats, addMessage } = useAuth();
+  
+  const chatInfo = chatUsers.find(c => c.id.toString() === chatId);
+  const currentChat = chats[chatId];
+  const messages = currentChat ? currentChat.messages : [];
+
   const [newMessage, setNewMessage] = useState('');
   const fileInputRef = useRef<HTMLInputElement>(null);
   const { toast } = useToast();
 
-  if (!chat) {
+  if (!chatInfo) {
     return <div className="flex-1 flex items-center justify-center">Chat not found.</div>;
   }
 
   const handleSendMessage = (e: React.FormEvent) => {
     e.preventDefault();
     if (newMessage.trim() === '') return;
-
-    const newMsg = {
-        id: messages.length + 1,
-        sender: 'Self',
-        content: newMessage.trim(),
-        timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
-        self: true,
-    };
-
-    setMessages([...messages, newMsg]);
+    addMessage(chatId, newMessage);
     setNewMessage('');
   };
   
@@ -84,11 +71,11 @@ export default function ChatPage({ params }: { params: { chatId: string } }) {
             </Link>
           </Button>
           <Avatar>
-            <AvatarImage src={chat.avatar} alt={chat.name} />
-            <AvatarFallback>{chat.name[0]}</AvatarFallback>
+            <AvatarImage src={chatInfo.avatar} alt={chatInfo.name} />
+            <AvatarFallback>{chatInfo.name[0]}</AvatarFallback>
           </Avatar>
           <div>
-            <h2 className="font-semibold text-lg">{chat.name}</h2>
+            <h2 className="font-semibold text-lg">{chatInfo.name}</h2>
             <p className="text-xs text-muted-foreground">Online</p>
           </div>
         </div>
