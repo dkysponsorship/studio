@@ -84,7 +84,7 @@ export default function HomePage() {
                 <CardHeader>
                   <CardTitle>Privacy Settings</CardTitle>
                   <CardDescription>Control your visibility on ChirpChat.</CardDescription>
-                </Header>
+                </CardHeader>
                 <CardContent className="space-y-6">
                   <div className="flex items-center justify-between rounded-lg border p-4">
                     <div className="space-y-0.5">
