@@ -8,12 +8,13 @@ import { Search } from 'lucide-react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { cn } from '@/lib/utils';
+import { useAuth } from '@/hooks/useAuth';
 
-const chats = [
-  { id: 1, name: 'Alice', lastMessage: 'See you tomorrow!', time: '10:42 AM', avatar: 'https://picsum.photos/100/100?random=1', dataAiHint: 'woman portrait' },
-  { id: 2, name: 'Bob', lastMessage: 'Sounds good!', time: '9:30 AM', avatar: 'https://picsum.photos/100/100?random=2', dataAiHint: 'man portrait' },
-  { id: 3, name: 'Charlie', lastMessage: 'Okay, thanks for the update.', time: 'Yesterday', avatar: 'https://picsum.photos/100/100?random=3', dataAiHint: 'person smiling' },
-  { id: 4, name: 'Diana', lastMessage: 'You sent an image.', time: 'Yesterday', avatar: 'https://picsum.photos/100/100?random=4', dataAiHint: 'woman happy' },
+const chatUsers = [
+  { id: 1, name: 'Alice', avatar: 'https://picsum.photos/100/100?random=1', dataAiHint: 'woman portrait' },
+  { id: 2, name: 'Bob', avatar: 'https://picsum.photos/100/100?random=2', dataAiHint: 'man portrait' },
+  { id: 3, name: 'Charlie', avatar: 'https://picsum.photos/100/100?random=3', dataAiHint: 'person smiling' },
+  { id: 4, name: 'Diana', avatar: 'https://picsum.photos/100/100?random=4', dataAiHint: 'woman happy' },
 ];
 
 export default function ChatsLayout({
@@ -22,6 +23,7 @@ export default function ChatsLayout({
   children: React.ReactNode;
 }) {
   const pathname = usePathname();
+  const { chats } = useAuth();
   const isChatPage = pathname.includes('/chats/') && pathname.length > '/chats/'.length;
 
   return (
@@ -39,28 +41,38 @@ export default function ChatsLayout({
         </header>
         <ScrollArea className="flex-1">
           <div className="flex flex-col">
-            {chats.map((chat) => (
+            {chatUsers.map((chatUser) => {
+              const chat = chats[chatUser.id.toString()];
+              const lastMessage = chat?.messages[chat.messages.length - 1];
+              const hasUnread = chat?.messages.some(m => !m.self && !m.read);
+
+              return (
               <Link
-                href={`/chats/${chat.id}`}
-                key={chat.id}
+                href={`/chats/${chatUser.id}`}
+                key={chatUser.id}
                 className={cn(
                   "flex items-center p-3 hover:bg-muted/50 cursor-pointer transition-colors border-b border-border/50",
-                  pathname === `/chats/${chat.id}` && 'bg-muted'
+                  pathname === `/chats/${chatUser.id}` && 'bg-muted'
                   )}
               >
                 <Avatar className="h-12 w-12 mr-4">
-                  <AvatarImage src={chat.avatar} alt={chat.name} data-ai-hint={chat.dataAiHint} />
-                  <AvatarFallback>{chat.name[0]}</AvatarFallback>
+                  <AvatarImage src={chatUser.avatar} alt={chatUser.name} data-ai-hint={chatUser.dataAiHint} />
+                  <AvatarFallback>{chatUser.name[0]}</AvatarFallback>
                 </Avatar>
                 <div className="flex-1">
                   <div className="flex justify-between">
-                    <h3 className="font-semibold">{chat.name}</h3>
-                    <p className="text-xs text-muted-foreground">{chat.time}</p>
+                    <h3 className="font-semibold">{chatUser.name}</h3>
+                    {lastMessage && <p className="text-xs text-muted-foreground">{lastMessage.timestamp}</p>}
                   </div>
-                  <p className="text-sm text-muted-foreground truncate">{chat.lastMessage}</p>
+                  <div className="flex justify-between items-center">
+                    <p className={cn("text-sm text-muted-foreground truncate", hasUnread && "font-bold text-foreground")}>
+                      {lastMessage ? (lastMessage.self ? `You: ${lastMessage.content}` : lastMessage.content) : "No messages yet"}
+                    </p>
+                    {hasUnread && <span className="h-2.5 w-2.5 rounded-full bg-primary shrink-0 ml-2" />}
+                  </div>
                 </div>
               </Link>
-            ))}
+            )})}
           </div>
         </ScrollArea>
       </aside>

@@ -55,6 +55,7 @@ export interface Message {
   content: string;
   timestamp: string;
   self: boolean;
+  read: boolean;
 }
 
 export interface Chat {
@@ -81,6 +82,7 @@ interface AuthContextType {
   updatePost: (postId: number, postData: Partial<Post>) => void;
   deleteAccount: () => Promise<void>;
   addMessage: (chatId: string, content: string) => void;
+  markChatAsRead: (chatId: string) => void;
 }
 
 export const AuthContext = createContext<AuthContextType | undefined>(undefined);
@@ -144,13 +146,35 @@ const initialChats: Record<string, Chat> = {
   '1': {
     id: '1',
     messages: [
-      { id: 1, sender: 'Alice', content: 'Hey, how are you?', timestamp: '10:30 AM', self: false },
-      { id: 2, sender: 'Self', content: 'I am good, thanks for asking! How about you?', timestamp: '10:31 AM', self: true },
-      { id: 3, sender: 'Alice', content: 'Doing great! Just working on the new project.', timestamp: '10:32 AM', self: false },
-      { id: 4, sender: 'Self', content: 'That sounds exciting! I saw the designs, they look amazing.', timestamp: '10:33 AM', self: true },
-      { id: 5, sender: 'Alice', content: 'Thanks! I am glad you like them.', timestamp: '10:34 AM', self: false },
-      { id: 6, sender: 'Alice', content: 'See you tomorrow!', timestamp: '10:42 AM', self: false },
+      { id: 1, sender: 'Alice', content: 'Hey, how are you?', timestamp: '10:30 AM', self: false, read: true },
+      { id: 2, sender: 'Self', content: 'I am good, thanks for asking! How about you?', timestamp: '10:31 AM', self: true, read: true },
+      { id: 3, sender: 'Alice', content: 'Doing great! Just working on the new project.', timestamp: '10:32 AM', self: false, read: true },
+      { id: 4, sender: 'Self', content: 'That sounds exciting! I saw the designs, they look amazing.', timestamp: '10:33 AM', self: true, read: true },
+      { id: 5, sender: 'Alice', content: 'Thanks! I am glad you like them.', timestamp: '10:34 AM', self: false, read: false },
+      { id: 6, sender: 'Alice', content: 'See you tomorrow!', timestamp: '10:42 AM', self: false, read: false },
     ]
+  },
+  '2': {
+      id: '2',
+      messages: [
+        { id: 1, sender: 'Bob', content: 'Hey, did you get the files?', timestamp: '9:25 AM', self: false, read: true },
+        { id: 2, sender: 'Self', content: 'Yes, I got them. Thanks!', timestamp: '9:26 AM', self: true, read: true },
+        { id: 3, sender: 'Bob', content: 'Sounds good!', timestamp: '9:30 AM', self: false, read: true },
+      ]
+  },
+  '3': {
+      id: '3',
+      messages: [
+        { id: 1, sender: 'Charlie', content: 'Lunch today?', timestamp: 'Yesterday', self: false, read: false },
+        { id: 2, sender: 'Self', content: 'Can\'t today, sorry! Raincheck?', timestamp: 'Yesterday', self: true, read: true },
+        { id: 3, sender: 'Charlie', content: 'Okay, thanks for the update.', timestamp: 'Yesterday', self: false, read: false },
+      ]
+  },
+  '4': {
+      id: '4',
+      messages: [
+        { id: 1, sender: 'Self', content: 'Here is that photo you asked for.', timestamp: 'Yesterday', self: true, read: false },
+      ]
   }
 };
 
@@ -281,6 +305,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
       content: content.trim(),
       timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
       self: true,
+      read: false, // Sent messages are initially unread by the other party
     };
 
     const newChats = { ...chats };
@@ -291,6 +316,30 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
 
     setChats(newChats);
     setMockData('mockChats', newChats);
+  };
+  
+  const markChatAsRead = (chatId: string) => {
+    const newChats = { ...chats };
+    if (newChats[chatId]) {
+      newChats[chatId].messages = newChats[chatId].messages.map(msg => 
+        !msg.self ? { ...msg, read: true } : msg
+      );
+      setChats(newChats);
+      setMockData('mockChats', newChats);
+
+      // Also mark the other person's sent messages as read by us
+      // This is a mock for showing double ticks
+      setTimeout(() => {
+        const finalChats = { ...newChats };
+        if (finalChats[chatId]) {
+            finalChats[chatId].messages = finalChats[chatId].messages.map(msg =>
+               msg.self ? { ...msg, read: true } : msg
+            );
+            setChats(finalChats);
+            setMockData('mockChats', finalChats);
+        }
+      }, 1000); // Simulate delay
+    }
   };
 
 
@@ -312,6 +361,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     updatePost,
     deleteAccount,
     addMessage,
+    markChatAsRead,
   };
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

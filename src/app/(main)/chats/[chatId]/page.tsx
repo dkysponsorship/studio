@@ -1,13 +1,13 @@
 
 'use client';
 
-import { useState, useRef, use } from 'react';
+import { useState, useRef, useEffect } from 'react';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { cn } from '@/lib/utils';
-import { ArrowLeft, Paperclip, SendHorizonal } from 'lucide-react';
+import { ArrowLeft, Paperclip, SendHorizonal, Check, CheckCheck } from 'lucide-react';
 import Link from 'next/link';
 import { useToast } from '@/hooks/use-toast';
 import { useAuth } from '@/hooks/useAuth';
@@ -24,7 +24,7 @@ const chatUsers = [
 
 export default function ChatPage({ params }: { params: { chatId: string } }) {
   const { chatId } = params;
-  const { chats, addMessage } = useAuth();
+  const { chats, addMessage, markChatAsRead } = useAuth();
   
   const chatInfo = chatUsers.find(c => c.id.toString() === chatId);
   const currentChat = chats[chatId];
@@ -33,6 +33,12 @@ export default function ChatPage({ params }: { params: { chatId: string } }) {
   const [newMessage, setNewMessage] = useState('');
   const fileInputRef = useRef<HTMLInputElement>(null);
   const { toast } = useToast();
+  
+  useEffect(() => {
+    // When the component mounts, mark the chat as read.
+    markChatAsRead(chatId);
+  }, [chatId, markChatAsRead]);
+
 
   if (!chatInfo) {
     return <div className="flex-1 flex items-center justify-center">Chat not found.</div>;
@@ -87,7 +93,12 @@ export default function ChatPage({ params }: { params: { chatId: string } }) {
                   <div key={message.id} className={cn("flex w-max max-w-[75%] flex-col gap-2 rounded-lg px-3 py-2 text-sm", message.self ? "ml-auto bg-primary text-primary-foreground" : "bg-muted")}>
                       {!message.self && <p className="font-bold">{message.sender}</p>}
                       <p>{message.content}</p>
-                      <p className={cn("text-xs self-end", message.self ? "text-primary-foreground/80" : "text-muted-foreground")}>{message.timestamp}</p>
+                      <div className={cn("flex items-center gap-2 self-end", message.self ? "text-primary-foreground/80" : "text-muted-foreground")}>
+                        <span className="text-xs">{message.timestamp}</span>
+                        {message.self && (
+                           message.read ? <CheckCheck className="h-4 w-4" /> : <Check className="h-4 w-4" />
+                        )}
+                      </div>
                   </div>
               ))}
           </div>
