@@ -12,13 +12,12 @@ import Link from 'next/link';
 import { useToast } from '@/hooks/use-toast';
 import { useAuth } from '@/hooks/useAuth';
 
-
 // This is the mock data for user profiles, which we'll keep for now to get avatars and names.
 const chatUsers = [
-  { id: 1, name: 'Alice', avatar: 'https://picsum.photos/100/100?random=1' },
-  { id: 2, name: 'Bob', avatar: 'https://picsum.photos/100/100?random=2' },
-  { id: 3, name: 'Charlie', avatar: 'https://picsum.photos/100/100?random=3' },
-  { id: 4, name: 'Diana', avatar: 'https://picsum.photos/100/100?random=4' },
+  { id: '1', name: 'Alice', avatar: 'https://picsum.photos/100/100?random=1' },
+  { id: '2', name: 'Bob', avatar: 'https://picsum.photos/100/100?random=2' },
+  { id: '3', name: 'Charlie', avatar: 'https://picsum.photos/100/100?random=3' },
+  { id: '4', name: 'Diana', avatar: 'https://picsum.photos/100/100?random=4' },
 ];
 
 
@@ -26,7 +25,7 @@ export default function ChatPage({ params }: { params: { chatId: string } }) {
   const { chatId } = params;
   const { chats, addMessage, markChatAsRead } = useAuth();
   
-  const chatInfo = chatUsers.find(c => c.id.toString() === chatId);
+  const chatInfo = chatUsers.find(c => c.id === chatId);
   const currentChat = chats[chatId];
   const messages = currentChat ? currentChat.messages : [];
 
