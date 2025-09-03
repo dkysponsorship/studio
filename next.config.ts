@@ -24,6 +24,9 @@ const nextConfig: NextConfig = {
       },
     ],
   },
+  legacy: {
+    allowParamsCasting: true,
+  },
 };
 
 export default nextConfig;
