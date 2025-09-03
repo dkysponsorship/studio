@@ -9,6 +9,8 @@ import { Textarea } from '@/components/ui/textarea';
 import { ImagePlus, Loader2 } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import Image from 'next/image';
+import { useAuth } from '@/hooks/useAuth';
+import { useRouter } from 'next/navigation';
 
 export default function UploadPage() {
   const [caption, setCaption] = useState('');
@@ -16,6 +18,8 @@ export default function UploadPage() {
   const [imagePreview, setImagePreview] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const { toast } = useToast();
+  const { addPost } = useAuth();
+  const router = useRouter();
 
   const handleImageChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -31,7 +35,7 @@ export default function UploadPage() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!imageFile) {
+    if (!imageFile || !imagePreview) {
       toast({
         title: 'No Image Selected',
         description: 'Please select an image to upload.',
@@ -41,14 +45,26 @@ export default function UploadPage() {
     }
 
     setLoading(true);
-    // Simulate upload process
-    await new Promise((resolve) => setTimeout(resolve, 1500));
+    
+    // In a real app, you would upload the file to a service like Firebase Storage
+    // and get a URL back. For this mock, we'll just use the base64 data URL.
+    await new Promise((resolve) => setTimeout(resolve, 1000));
+    
+    addPost({
+        caption,
+        image: imagePreview,
+        dataAiHint: 'user uploaded'
+    });
 
     setLoading(false);
     toast({
       title: 'Post Successful!',
       description: 'Your photo has been uploaded.',
     });
+    
+    // Redirect to profile page after upload
+    router.push('/profile');
+
     // Reset form
     setCaption('');
     setImageFile(null);

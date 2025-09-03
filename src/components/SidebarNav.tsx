@@ -90,9 +90,13 @@ export function SidebarNav() {
             </Button>
           </DropdownMenuTrigger>
           <DropdownMenuContent side="right" align="start" className="w-56">
+             <DropdownMenuItem onClick={() => router.push('/profile')}>
+                <User className="mr-2 h-4 w-4" />
+                <span>Profile</span>
+            </DropdownMenuItem>
              <DropdownMenuItem onClick={() => router.push('/home')}>
                 <Settings className="mr-2 h-4 w-4" />
-                <span>Profile Settings</span>
+                <span>Settings</span>
             </DropdownMenuItem>
             <DropdownMenuItem onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}>
               {theme === 'dark' ? <Sun className="mr-2 h-4 w-4" /> : <Moon className="mr-2 h-4 w-4" />}

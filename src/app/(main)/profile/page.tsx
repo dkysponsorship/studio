@@ -4,61 +4,163 @@ import { useAuth } from '@/hooks/useAuth';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { Label } from '@/components/ui/label';
-import { Switch } from '@/components/ui/switch';
-import { Pen } from 'lucide-react';
+import { Settings, LogOut, Trash2, Moon, Sun, Grid3x3 } from 'lucide-react';
+import { useTheme } from 'next-themes';
+import { useRouter } from 'next/navigation';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+  DropdownMenuSeparator,
+} from '@/components/ui/dropdown-menu';
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from "@/components/ui/alert-dialog"
+import Image from 'next/image';
 
 export default function ProfilePage() {
-  const { user } = useAuth();
+  const { user, posts, logout, deleteAccount } = useAuth();
+  const { theme, setTheme } = useTheme();
+  const router = useRouter();
+
+  const handleLogout = async () => {
+    await logout();
+    router.push('/login');
+  };
+
+  const handleDeleteAccount = async () => {
+    await deleteAccount();
+    router.push('/signup');
+  };
+
+  const userPosts = posts.filter(p => p.user.uid === user?.uid);
 
   return (
-    <div className="flex flex-1 flex-col bg-background p-4 md:p-6 lg:p-8">
+    <div className="flex flex-1 flex-col bg-background">
       <div className="mx-auto w-full max-w-4xl">
-        <div className="grid grid-cols-1 gap-8">
-          <Card className="shadow-lg">
-            <CardHeader className="items-center text-center">
-              <Avatar className="h-24 w-24 border-4 border-primary/50">
-                <AvatarImage src={user?.profile_pic} alt={user?.username} />
-                <AvatarFallback className="text-3xl">{user?.username?.[0].toUpperCase()}</AvatarFallback>
-              </Avatar>
-              <CardTitle className="pt-4 text-2xl">{user?.username}</CardTitle>
-              <CardDescription className="relative group">
-                {user?.status || 'No status yet.'}
-                <Button variant="ghost" size="icon" className="absolute -right-8 top-1/2 -translate-y-1/2 h-7 w-7 opacity-0 group-hover:opacity-100">
-                  <Pen className="h-4 w-4" />
-                </Button>
-              </CardDescription>
-            </CardHeader>
-            <CardContent>
-              <Button className="w-full" variant="outline">
-                <Pen className="mr-2 h-4 w-4" /> Edit Profile
-              </Button>
-            </CardContent>
-          </Card>
-          
-          <Card className="shadow-md">
-            <CardHeader>
-              <CardTitle>Privacy Settings</CardTitle>
-              <CardDescription>Control your visibility on ChirpChat.</CardDescription>
-            </CardHeader>
-            <CardContent className="space-y-6">
-              <div className="flex items-center justify-between rounded-lg border p-4">
-                <div className="space-y-0.5">
-                  <Label htmlFor="last-seen" className="text-base">Last Seen</Label>
-                  <p className="text-sm text-muted-foreground">Allow others to see when you were last active.</p>
+        {/* Profile Header */}
+        <header className="px-4 py-6 md:px-6">
+          <div className="flex items-center gap-4 md:gap-8">
+            <Avatar className="h-20 w-20 md:h-36 md:w-36 border-4 border-primary/50">
+              <AvatarImage src={user?.profile_pic} alt={user?.username} />
+              <AvatarFallback className="text-4xl">{user?.username?.[0].toUpperCase()}</AvatarFallback>
+            </Avatar>
+            <div className="flex-1 space-y-2">
+              <div className="flex items-center gap-4">
+                <h1 className="text-2xl font-light text-foreground">{user?.username}</h1>
+                <div className="flex items-center gap-2">
+                   <Button variant="outline" size="sm" className="hidden md:inline-flex">Edit Profile</Button>
+                   <DropdownMenu>
+                    <DropdownMenuTrigger asChild>
+                      <Button variant="ghost" size="icon">
+                        <Settings className="h-5 w-5" />
+                      </Button>
+                    </DropdownMenuTrigger>
+                    <DropdownMenuContent align="end" className="w-48">
+                      <DropdownMenuItem onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}>
+                        {theme === 'dark' ? <Sun className="mr-2 h-4 w-4" /> : <Moon className="mr-2 h-4 w-4" />}
+                        <span>Toggle Theme</span>
+                      </DropdownMenuItem>
+                       <DropdownMenuItem onClick={handleLogout}>
+                        <LogOut className="mr-2 h-4 w-4" />
+                        <span>Log out</span>
+                      </DropdownMenuItem>
+                      <DropdownMenuSeparator />
+                      <AlertDialog>
+                          <AlertDialogTrigger asChild>
+                               <DropdownMenuItem onSelect={(e) => e.preventDefault()} className="text-destructive focus:bg-destructive/10 focus:text-destructive">
+                                <Trash2 className="mr-2 h-4 w-4" />
+                                <span>Delete Account</span>
+                               </DropdownMenuItem>
+                          </AlertDialogTrigger>
+                          <AlertDialogContent>
+                            <AlertDialogHeader>
+                              <AlertDialogTitle>Are you absolutely sure?</AlertDialogTitle>
+                              <AlertDialogDescription>
+                                This action cannot be undone. This will permanently delete your
+                                account and remove your data from our servers.
+                              </AlertDialogDescription>
+                            </AlertDialogHeader>
+                            <AlertDialogFooter>
+                              <AlertDialogCancel>Cancel</AlertDialogCancel>
+                              <AlertDialogAction onClick={handleDeleteAccount} className="bg-destructive hover:bg-destructive/90">
+                                Delete
+                              </AlertDialogAction>
+                            </AlertDialogFooter>
+                          </AlertDialogContent>
+                        </AlertDialog>
+                    </DropdownMenuContent>
+                  </DropdownMenu>
                 </div>
-                <Switch id="last-seen" defaultChecked />
               </div>
-              <div className="flex items-center justify-between rounded-lg border p-4">
-                <div className="space-y-0.5">
-                  <Label htmlFor="online-visibility" className="text-base">Online Visibility</Label>
-                  <p className="text-sm text-muted-foreground">Show when you are currently online.</p>
-                </div>
-                <Switch id="online-visibility" defaultChecked />
+               <Button variant="outline" size="sm" className="w-full md:hidden">Edit Profile</Button>
+              <div className="hidden md:flex items-center gap-6">
+                <p><span className="font-semibold">{userPosts.length}</span> posts</p>
+                <p><span className="font-semibold">256</span> followers</p>
+                <p><span className="font-semibold">189</span> following</p>
               </div>
-            </CardContent>
-          </Card>
+              <div>
+                <p className="font-semibold">{user?.username}</p>
+                 <p className="text-sm text-muted-foreground">{user?.status}</p>
+              </div>
+            </div>
+          </div>
+        </header>
+
+        {/* Mobile Stats */}
+        <div className="flex justify-around border-t border-b border-border p-3 md:hidden">
+            <div className="text-center">
+                <p className="font-semibold">{userPosts.length}</p>
+                <p className="text-sm text-muted-foreground">posts</p>
+            </div>
+            <div className="text-center">
+                <p className="font-semibold">256</p>
+                <p className="text-sm text-muted-foreground">followers</p>
+            </div>
+             <div className="text-center">
+                <p className="font-semibold">189</p>
+                <p className="text-sm text-muted-foreground">following</p>
+            </div>
         </div>
+
+        {/* Post Grid */}
+        <main>
+            <div className="border-t border-border flex justify-center p-2">
+                <Button variant="ghost" size="sm" className="flex items-center gap-2 text-primary">
+                    <Grid3x3 className="h-5 w-5" />
+                    <span className="font-semibold">POSTS</span>
+                </Button>
+            </div>
+            {userPosts.length > 0 ? (
+                <div className="grid grid-cols-3 gap-1">
+                    {userPosts.map((post) => (
+                    <div key={post.id} className="relative aspect-square">
+                        <Image
+                            src={post.image}
+                            alt={post.caption || 'User post'}
+                            fill
+                            className="object-cover"
+                            data-ai-hint={post.dataAiHint}
+                        />
+                    </div>
+                    ))}
+                </div>
+            ) : (
+                 <div className="text-center py-20">
+                    <h2 className="text-xl font-semibold">No Posts Yet</h2>
+                    <p className="text-muted-foreground">Upload your first photo!</p>
+                </div>
+            )}
+        </main>
       </div>
     </div>
   );

@@ -27,17 +27,34 @@ export interface Friend {
 
 export interface FriendRequest extends Friend {}
 
+export interface Post {
+    id: number;
+    user: {
+      uid: string;
+      name: string;
+      avatar: string;
+    };
+    image: string;
+    dataAiHint: string;
+    caption: string;
+    likes: number;
+    comments: number;
+}
+
 interface AuthContextType {
   user: UserProfile | null;
   loading: boolean;
   friends: Friend[];
   requests: FriendRequest[];
+  posts: Post[];
   login: (email: string, pass: string) => Promise<void>;
   signup: (email: string, pass: string) => Promise<void>;
   logout: () => Promise<void>;
   updateUserProfile: (profileData: Partial<UserProfile>) => Promise<void>;
   acceptFriendRequest: (request: FriendRequest) => void;
   declineFriendRequest: (request: FriendRequest) => void;
+  addPost: (postData: { caption: string; image: string; dataAiHint: string }) => void;
+  deleteAccount: () => Promise<void>;
 }
 
 export const AuthContext = createContext<AuthContextType | undefined>(undefined);
@@ -71,6 +88,36 @@ const initialRequests: FriendRequest[] = [
     { id: 4, name: 'Diana', avatar: 'https://picsum.photos/100/100?random=4', dataAiHint: 'woman happy' },
 ];
 
+const initialPosts: Post[] = [
+  {
+    id: 1,
+    user: {
+      uid: 'other-user-1',
+      name: 'Alice',
+      avatar: 'https://picsum.photos/100/100?random=1',
+    },
+    image: 'https://picsum.photos/600/600?random=15',
+    dataAiHint: 'woman smiling',
+    caption: 'Beautiful day at the beach! ☀️',
+    likes: 124,
+    comments: 12,
+  },
+  {
+    id: 2,
+    user: {
+       uid: 'other-user-2',
+      name: 'Bob',
+      avatar: 'https://picsum.photos/100/100?random=2',
+    },
+    image: 'https://picsum.photos/600/600?random=16',
+    dataAiHint: 'mountain landscape',
+    caption: 'Exploring the mountains. The view is breathtaking!',
+    likes: 256,
+    comments: 34,
+  },
+];
+
+
 const mockLogin = async (email: string, pass: string): Promise<UserProfile> => {
   console.log('Mock login for:', email);
   await new Promise(res => setTimeout(res, 500));
@@ -83,13 +130,10 @@ const mockLogin = async (email: string, pass: string): Promise<UserProfile> => {
     profile_pic: 'https://picsum.photos/100/100?random=0',
   };
   setMockData('mockUser', user);
-  // Also set initial friends/requests on login if not present
-  if (!sessionStorage.getItem('mockFriends')) {
-    setMockData('mockFriends', initialFriends);
-  }
-  if (!sessionStorage.getItem('mockRequests')) {
-    setMockData('mockRequests', initialRequests);
-  }
+  // Also set initial data on login if not present
+  if (!sessionStorage.getItem('mockFriends')) setMockData('mockFriends', initialFriends);
+  if (!sessionStorage.getItem('mockRequests')) setMockData('mockRequests', initialRequests);
+  if (!sessionStorage.getItem('mockPosts')) setMockData('mockPosts', initialPosts);
   return user;
 };
 
@@ -102,8 +146,9 @@ const mockSignup = async (email: string, pass: string): Promise<UserProfile> => 
     email,
   };
   setMockData('mockUser', user);
-  setMockData('mockFriends', initialFriends);
-  setMockData('mockRequests', initialRequests);
+  setMockData('mockFriends', []);
+  setMockData('mockRequests', []);
+  setMockData('mockPosts', []);
   return user;
 };
 
@@ -113,6 +158,14 @@ const mockLogout = async () => {
   sessionStorage.removeItem('mockUser');
   sessionStorage.removeItem('mockFriends');
   sessionStorage.removeItem('mockRequests');
+  sessionStorage.removeItem('mockPosts');
+};
+
+const mockDeleteAccount = async () => {
+    console.log('Mock account deletion');
+    await new Promise(res => setTimeout(res, 500));
+    // In a real app, you'd also delete from the backend.
+    mockLogout(); 
 };
 
 const mockUpdateProfile = async (data: Partial<UserProfile>) => {
@@ -129,15 +182,16 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   const [user, setUser] = useState<UserProfile | null>(null);
   const [friends, setFriends] = useState<Friend[]>([]);
   const [requests, setRequests] = useState<FriendRequest[]>([]);
+  const [posts, setPosts] = useState<Post[]>([]);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    // Simulate checking auth state on mount
     const checkAuthState = async () => {
       await new Promise(res => setTimeout(res, 500)); // Simulate latency
       setUser(getMockData<UserProfile | null>('mockUser', null));
       setFriends(getMockData<Friend[]>('mockFriends', initialFriends));
       setRequests(getMockData<FriendRequest[]>('mockRequests', initialRequests));
+      setPosts(getMockData<Post[]>('mockPosts', initialPosts));
       setLoading(false);
     };
 
@@ -149,13 +203,15 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     setUser(loggedInUser);
     setFriends(getMockData<Friend[]>('mockFriends', initialFriends));
     setRequests(getMockData<FriendRequest[]>('mockRequests', initialRequests));
+    setPosts(getMockData<Post[]>('mockPosts', initialPosts));
   };
 
   const signup = async (email: string, pass: string) => {
     const signedUpUser = await mockSignup(email, pass);
     setUser(signedUpUser);
-    setFriends(getMockData<Friend[]>('mockFriends', initialFriends));
-    setRequests(getMockData<FriendRequest[]>('mockRequests', initialRequests));
+    setFriends([]);
+    setRequests([]);
+    setPosts([]);
   };
 
   const logout = async () => {
@@ -163,6 +219,15 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     setUser(null);
     setFriends([]);
     setRequests([]);
+    setPosts([]);
+  };
+  
+  const deleteAccount = async () => {
+      await mockDeleteAccount();
+      setUser(null);
+      setFriends([]);
+      setRequests([]);
+      setPosts([]);
   };
   
   const updateUserProfile = async (profileData: Partial<UserProfile>) => {
@@ -170,6 +235,24 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     setUser(prevUser => prevUser ? {...prevUser, ...profileData} : null);
   };
   
+  const addPost = (postData: { caption: string; image: string; dataAiHint: string }) => {
+    if (!user) return;
+    const newPost: Post = {
+        id: Date.now(),
+        user: {
+            uid: user.uid,
+            name: user.username || 'User',
+            avatar: user.profile_pic || '',
+        },
+        likes: 0,
+        comments: 0,
+        ...postData,
+    };
+    const newPosts = [newPost, ...posts];
+    setPosts(newPosts);
+    setMockData('mockPosts', newPosts);
+  };
+
   const acceptFriendRequest = (request: FriendRequest) => {
     const newRequests = requests.filter(r => r.id !== request.id);
     const newFriends = [...friends, { id: request.id, name: request.name, avatar: request.avatar, dataAiHint: request.dataAiHint }];
@@ -190,12 +273,15 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     loading,
     friends,
     requests,
+    posts,
     login,
     signup,
     logout,
     updateUserProfile,
     acceptFriendRequest,
     declineFriendRequest,
+    addPost,
+    deleteAccount,
   };
 
   return <AuthContext.Provider value={value}>{!loading && children}</AuthContext.Provider>;
