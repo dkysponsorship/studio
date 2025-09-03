@@ -10,7 +10,6 @@ import {
   signInWithEmailAndPassword, 
   signOut, 
   GoogleAuthProvider, 
-  signInWithPopup,
   signInWithRedirect,
   getRedirectResult,
   deleteUser
@@ -189,53 +188,66 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   const [chats, setChats] = useState<Record<string, Chat>>({});
   const [loading, setLoading] = useState(true);
 
-  useEffect(() => {
-    const handleUser = async (firebaseUser: FirebaseUser | null) => {
-       if (firebaseUser) {
-        // User is signed in, see if we have their profile in Firestore
-        const userRef = doc(db, "users", firebaseUser.uid);
-        const docSnap = await getDoc(userRef);
-        if (docSnap.exists()) {
-          setUser({ uid: firebaseUser.uid, ...docSnap.data() } as UserProfile);
-        } else {
-          // New user, create a basic profile
-          const newUserProfile: UserProfile = {
+  const handleUserProfile = async (firebaseUser: FirebaseUser) => {
+    if (!firebaseUser) {
+        setUser(null);
+        return;
+    }
+    const userRef = doc(db, "users", firebaseUser.uid);
+    const docSnap = await getDoc(userRef);
+    let userProfile: UserProfile;
+    if (docSnap.exists()) {
+        userProfile = { uid: firebaseUser.uid, ...docSnap.data() } as UserProfile;
+    } else {
+        // New user, create a basic profile
+        const isNewUser = firebaseUser.metadata.creationTime === firebaseUser.metadata.lastSignInTime;
+        userProfile = {
             uid: firebaseUser.uid,
             email: firebaseUser.email,
             username: firebaseUser.displayName || firebaseUser.email?.split('@')[0] || 'New User',
             profile_pic: firebaseUser.photoURL || `https://picsum.photos/100/100?random=${Math.floor(Math.random() * 100)}`,
             status: 'Welcome to ChirpChat!'
-          };
-          await setDoc(userRef, newUserProfile);
-          setUser(newUserProfile);
+        };
+        if (isNewUser) {
+            await setDoc(userRef, userProfile);
         }
-        // Load mock data for now
-        setFriends(getMockData<Friend[]>('mockFriends', initialFriends));
-        setRequests(getMockData<FriendRequest[]>('mockRequests', initialRequests));
-        setPosts(getMockData<Post[]>('mockPosts', initialPosts));
-        setChats(getMockData<Record<string, Chat>>('mockChats', initialChats));
-      } else {
-        // User is signed out
-        setUser(null);
-      }
-      setLoading(false);
     }
-    
-    const unsubscribe = onAuthStateChanged(auth, handleUser);
+    setUser(userProfile);
 
-    // Handle redirect result
-    getRedirectResult(auth)
-      .then((result) => {
+    // Load mock data for now
+    setFriends(getMockData<Friend[]>('mockFriends', initialFriends));
+    setRequests(getMockData<FriendRequest[]>('mockRequests', initialRequests));
+    setPosts(getMockData<Post[]>('mockPosts', initialPosts));
+    setChats(getMockData<Record<string, Chat>>('mockChats', initialChats));
+  };
+  
+  useEffect(() => {
+    const checkRedirectResult = async () => {
+      try {
+        const result = await getRedirectResult(auth);
         if (result?.user) {
-            handleUser(result.user);
+          // A user signed in via redirect.
+          // The onAuthStateChanged listener below will handle them.
+          return; // Exit early
         }
-      })
-      .catch((error) => {
+      } catch (error) {
         console.error("Error getting redirect result:", error);
-      });
+      } finally {
+        // This is now the single source of truth for auth state changes
+        const unsubscribe = onAuthStateChanged(auth, async (firebaseUser) => {
+          if (firebaseUser) {
+            await handleUserProfile(firebaseUser);
+          } else {
+            setUser(null);
+          }
+          setLoading(false);
+        });
 
+        return () => unsubscribe();
+      }
+    };
 
-    return () => unsubscribe();
+    checkRedirectResult();
   }, []);
 
   const login = async (email: string, pass: string) => {
