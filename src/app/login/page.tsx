@@ -31,10 +31,16 @@ export default function LoginPage() {
     } catch (err) {
       console.error(err);
       if (err instanceof FirebaseError) {
-        if (err.code === 'auth/invalid-credential') {
-          setError('Invalid email or password. Please try again or sign up.');
-        } else {
-          setError(`Error: ${err.message}`);
+        switch (err.code) {
+          case 'auth/invalid-credential':
+            setError('Invalid email or password. Please try again or sign up.');
+            break;
+          case 'auth/network-request-failed':
+            setError('Network error. Please check your internet connection and try again.');
+            break;
+          default:
+            setError(`Error: ${err.message}`);
+            break;
         }
       } else {
         setError('Failed to log in. Please try again.');
