@@ -21,10 +21,14 @@ export default function ChatsLayout({
   children: React.ReactNode;
 }) {
   const pathname = usePathname();
+  const isChatPage = pathname.includes('/chats/') && pathname.length > '/chats/'.length;
 
   return (
     <div className="flex h-screen bg-background text-foreground">
-      <aside className="w-full md:w-1/3 lg:w-1/4 flex flex-col border-r border-border">
+      <aside className={cn(
+        "w-full md:w-1/3 lg:w-1/4 flex flex-col border-r border-border",
+        isChatPage && 'hidden md:flex'
+      )}>
         <header className="p-4 border-b border-border">
           <h1 className="font-headline text-2xl font-bold">Chats</h1>
           <div className="relative mt-2">
