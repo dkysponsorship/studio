@@ -8,6 +8,9 @@
 
 import {ai} from '@/ai/genkit';
 import {z} from 'genkit';
+import { collection, getDocs, query, where } from 'firebase/firestore';
+import { db } from '@/lib/firebase';
+import { UserProfile } from '@/contexts/AuthContext';
 
 const SuggestContactsInputSchema = z.object({
   partialUsername: z
@@ -54,35 +57,36 @@ const findPotentialContacts = ai.defineTool({
     })
   ),
 },
-async input => {
-  // TODO: Implement the database query here to fetch potential contacts.
-  // This is just a placeholder - replace with actual database interaction.
-  // The database interaction should search for users whose usernames contain the partialUsername.
-  // Make sure to return the profile_pic as well.
+async ({ partialUsername }) => {
+  if (!partialUsername) {
+    return [];
+  }
 
-  const mockContacts = [
-    {
-      id: '1',
-      username: 'johndoe',
-      profile_pic: 'https://example.com/johndoe.jpg',
-    },
-    {
-      id: '2',
-      username: 'janedoe',
-      profile_pic: 'https://example.com/janedoe.jpg',
-    },
-    {
-      id: '3',
-      username: 'johnsmith',
-      profile_pic: 'https://example.com/johnsmith.jpg',
-    },
-  ];
+  try {
+    const usersRef = collection(db, 'users');
+    // Firestore does not support partial string matching natively.
+    // A common approach is to query for a range.
+    const q = query(
+      usersRef,
+      where('username', '>=', partialUsername),
+      where('username', '<=', partialUsername + '\uf8ff')
+    );
 
-  const filteredContacts = mockContacts.filter(contact =>
-    contact.username.includes(input.partialUsername)
-  );
-
-  return filteredContacts;
+    const querySnapshot = await getDocs(q);
+    const users: SuggestContactsOutput = [];
+    querySnapshot.forEach((doc) => {
+      const userData = doc.data() as UserProfile;
+      users.push({
+        id: doc.id,
+        username: userData.username || '',
+        profile_pic: userData.profile_pic || '',
+      });
+    });
+    return users;
+  } catch (error) {
+    console.error("Error fetching potential contacts:", error);
+    return [];
+  }
 });
 
 const prompt = ai.definePrompt({
@@ -91,8 +95,8 @@ const prompt = ai.definePrompt({
   output: {schema: SuggestContactsOutputSchema},
   tools: [findPotentialContacts],
   system:
-    'You are a contact suggestion service.  Given a partial username, you will return a list of suggested contacts from the findPotentialContacts tool.  Only include a contact in the output if their username is at least 50% similar to the partial username.',
-  prompt: `Here is the partial username: {{{partialUsername}}}.  Suggest contacts whose username is a good match.`,
+    'You are a contact suggestion service. Given a partial username, you will return a list of suggested contacts from the findPotentialContacts tool. The tool has already filtered the users. Return all the users provided by the tool.',
+  prompt: `Here is the partial username: {{{partialUsername}}}. Suggest contacts whose username is a good match.`,
 });
 
 const suggestContactsFlow = ai.defineFlow(
