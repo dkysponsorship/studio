@@ -57,17 +57,18 @@ export function SidebarNav() {
         <SidebarMenu>
           {(isMobile ? mobileNavItems : navItems).map((item) => (
             <SidebarMenuItem key={item.href}>
-              <Link href={item.href} passHref legacyBehavior>
-                <SidebarMenuButton
-                  isActive={pathname.startsWith(item.href)}
-                  tooltip={{ children: item.label }}
-                  variant="ghost"
-                  className="md:justify-start justify-center"
-                >
-                    <item.icon />
-                    <span className="md:inline-block hidden text-xs">{item.label}</span>
-                </SidebarMenuButton>
-              </Link>
+              <SidebarMenuButton
+                asChild
+                isActive={pathname.startsWith(item.href)}
+                tooltip={{ children: item.label }}
+                variant="ghost"
+                className="md:justify-start justify-center"
+              >
+                <Link href={item.href}>
+                  <item.icon />
+                  <span className="md:inline-block hidden text-xs">{item.label}</span>
+                </Link>
+              </SidebarMenuButton>
             </SidebarMenuItem>
           ))}
         </SidebarMenu>
@@ -94,7 +95,7 @@ export function SidebarNav() {
                 <User className="mr-2 h-4 w-4" />
                 <span>Profile</span>
             </DropdownMenuItem>
-             <DropdownMenuItem onClick={() => router.push('/home')}>
+             <DropdownMenuItem onClick={() => router.push('/profile/edit')}>
                 <Settings className="mr-2 h-4 w-4" />
                 <span>Settings</span>
             </DropdownMenuItem>
