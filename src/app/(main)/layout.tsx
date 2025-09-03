@@ -15,11 +15,14 @@ export default function MainLayout({
   const router = useRouter();
 
   useEffect(() => {
+    // If the auth state is not loading and there's no user, redirect to login.
     if (!loading && !user) {
       router.replace('/login');
     }
   }, [user, loading, router]);
 
+  // While loading or if there's no user (and the redirect is in progress), 
+  // show a loading spinner.
   if (loading || !user) {
     return (
       <div className="flex h-screen w-full items-center justify-center bg-background">
@@ -28,6 +31,7 @@ export default function MainLayout({
     );
   }
 
+  // Once loading is false and a user exists, render the main layout.
   return (
     <SidebarProvider>
       <Sidebar>
