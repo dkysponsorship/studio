@@ -1,7 +1,7 @@
 
 'use client';
 
-import { useState } from 'react';
+import { useState, use, useRef } from 'react';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -9,7 +9,8 @@ import { ScrollArea } from '@/components/ui/scroll-area';
 import { cn } from '@/lib/utils';
 import { ArrowLeft, Paperclip, SendHorizonal } from 'lucide-react';
 import Link from 'next/link';
-import {use} from 'react';
+import { useToast } from '@/hooks/use-toast';
+
 
 // Mock data, in a real app this would come from an API
 const chats = [
@@ -29,10 +30,13 @@ const initialMessages = [
 ];
 
 
-export default function ChatPage({ params: { chatId } }: { params: { chatId: string } }) {
+export default function ChatPage({ params }: { params: { chatId: string } }) {
+  const { chatId } = use(Promise.resolve(params));
   const chat = chats.find(c => c.id.toString() === chatId);
   const [messages, setMessages] = useState(initialMessages);
   const [newMessage, setNewMessage] = useState('');
+  const fileInputRef = useRef<HTMLInputElement>(null);
+  const { toast } = useToast();
 
   if (!chat) {
     return <div className="flex-1 flex items-center justify-center">Chat not found.</div>;
@@ -54,6 +58,22 @@ export default function ChatPage({ params: { chatId } }: { params: { chatId: str
     setNewMessage('');
   };
   
+  const handleAttachmentClick = () => {
+    fileInputRef.current?.click();
+  };
+
+  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (file) {
+      toast({
+        title: 'Feature coming soon!',
+        description: `File attachment for "${file.name}" is not yet implemented.`,
+      });
+      // Reset the input value so the same file can be selected again
+      e.target.value = '';
+    }
+  };
+
   return (
     <div className="flex flex-col flex-1 bg-background h-full">
       <header className="flex items-center justify-between p-3 border-b shrink-0">
@@ -94,8 +114,9 @@ export default function ChatPage({ params: { chatId } }: { params: { chatId: str
             value={newMessage}
             onChange={(e) => setNewMessage(e.target.value)}
           />
+          <input type="file" ref={fileInputRef} onChange={handleFileChange} className="hidden" />
           <div className="absolute right-2 top-1/2 -translate-y-1/2 flex items-center">
-            <Button variant="ghost" size="icon" type="button">
+            <Button variant="ghost" size="icon" type="button" onClick={handleAttachmentClick}>
               <Paperclip className="h-5 w-5" />
             </Button>
             <Button variant="ghost" size="icon" type="submit">
