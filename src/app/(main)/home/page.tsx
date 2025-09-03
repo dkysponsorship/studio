@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useAuth } from '@/hooks/useAuth';
@@ -51,17 +52,17 @@ export default function HomePage() {
 
 
   return (
-    <div className="theme-home flex flex-1 justify-center bg-muted/20 p-4 md:p-6 lg:p-8">
-      <div className="w-full max-w-2xl space-y-8">
+    <div className="theme-home flex flex-1 justify-center bg-background md:bg-muted/20 py-4 md:py-8">
+      <div className="w-full max-w-lg space-y-8">
         {posts.length > 0 ? (
           posts.map((post) => (
-            <Card key={post.id} className="shadow-lg">
-              <CardHeader className="flex flex-row items-center gap-3 p-4">
-                <Avatar>
+            <Card key={post.id} className="shadow-none md:shadow-lg border-0 md:border md:rounded-xl">
+              <CardHeader className="flex flex-row items-center gap-3 p-3">
+                <Avatar className="h-8 w-8">
                   <AvatarImage src={post.user.avatar} alt={post.user.name} />
                   <AvatarFallback>{post.user.name[0]}</AvatarFallback>
                 </Avatar>
-                <span className="font-semibold">{post.user.name}</span>
+                <span className="font-semibold text-sm">{post.user.name}</span>
               </CardHeader>
               <CardContent className="p-0">
                 <div className="relative aspect-square">
@@ -74,8 +75,8 @@ export default function HomePage() {
                   />
                 </div>
               </CardContent>
-              <CardFooter className="flex flex-col items-start gap-3 p-4">
-                <div className="flex w-full items-center gap-4">
+              <CardFooter className="flex flex-col items-start gap-2 p-3">
+                <div className="flex w-full items-center gap-1">
                   <Button variant="ghost" size="icon" onClick={() => handleLikeClick(post.id)}>
                     <Heart className={cn("h-6 w-6", likedPosts.has(post.id) && "fill-red-500 text-red-500")} />
                   </Button>
@@ -86,8 +87,8 @@ export default function HomePage() {
                     <Send className="h-6 w-6" />
                   </Button>
                 </div>
-                <div>
-                  <p className="font-semibold">{post.likes.toLocaleString()} likes</p>
+                <div className="px-1 space-y-1">
+                  <p className="text-sm font-semibold">{post.likes.toLocaleString()} likes</p>
                   <p className="text-sm">
                     <span className="font-semibold">{post.user.name}</span>{' '}
                     {post.caption}

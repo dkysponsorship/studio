@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useAuth } from '@/hooks/useAuth';
@@ -50,99 +51,105 @@ export default function ProfilePage() {
       <div className="mx-auto w-full max-w-4xl">
         {/* Profile Header */}
         <header className="px-4 py-6 md:px-6">
-          <div className="flex items-center gap-4 md:gap-8">
-            <Avatar className="h-20 w-20 md:h-36 md:w-36 border-4 border-primary/50">
-              <AvatarImage src={user?.profile_pic} alt={user?.username} />
-              <AvatarFallback className="text-4xl">{user?.username?.[0].toUpperCase()}</AvatarFallback>
-            </Avatar>
-            <div className="flex-1 space-y-2">
-              <div className="flex items-center justify-between gap-4">
-                <h1 className="text-2xl font-light text-foreground">{user?.username}</h1>
-                <div className="flex items-center gap-2">
-                   <Button variant="outline" size="sm" className="hidden md:inline-flex" asChild>
-                    <Link href="/profile/edit">Edit Profile</Link>
-                   </Button>
-                   <DropdownMenu>
-                    <DropdownMenuTrigger asChild>
-                      <Button variant="ghost" size="icon">
-                        <Settings className="h-5 w-5" />
-                      </Button>
-                    </DropdownMenuTrigger>
-                    <DropdownMenuContent align="end" className="w-48">
-                      <DropdownMenuItem onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}>
-                        {theme === 'dark' ? <Sun className="mr-2 h-4 w-4" /> : <Moon className="mr-2 h-4 w-4" />}
-                        <span>Toggle Theme</span>
-                      </DropdownMenuItem>
-                       <DropdownMenuItem onClick={handleLogout}>
-                        <LogOut className="mr-2 h-4 w-4" />
-                        <span>Log out</span>
-                      </DropdownMenuItem>
-                      <DropdownMenuSeparator />
-                      <AlertDialog>
-                          <AlertDialogTrigger asChild>
-                               <DropdownMenuItem onSelect={(e) => e.preventDefault()} className="text-destructive focus:bg-destructive/10 focus:text-destructive">
-                                <Trash2 className="mr-2 h-4 w-4" />
-                                <span>Delete Account</span>
-                               </DropdownMenuItem>
-                          </AlertDialogTrigger>
-                          <AlertDialogContent>
-                            <AlertDialogHeader>
-                              <AlertDialogTitle>Are you absolutely sure?</AlertDialogTitle>
-                              <AlertDialogDescription>
-                                This action cannot be undone. This will permanently delete your
-                                account and remove your data from our servers.
-                              </AlertDialogDescription>
-                            </AlertDialogHeader>
-                            <AlertDialogFooter>
-                              <AlertDialogCancel>Cancel</AlertDialogCancel>
-                              <AlertDialogAction onClick={handleDeleteAccount} className="bg-destructive hover:bg-destructive/90">
-                                Delete
-                              </AlertDialogAction>
-                            </AlertDialogFooter>
-                          </AlertDialogContent>
-                        </AlertDialog>
-                    </DropdownMenuContent>
-                  </DropdownMenu>
-                </div>
+          <div className="grid grid-cols-3 gap-4">
+            <div className="flex justify-center items-start">
+              <Avatar className="h-20 w-20 md:h-36 md:w-36 border-4 border-background ring-2 ring-primary/50">
+                <AvatarImage src={user?.profile_pic} alt={user?.username} />
+                <AvatarFallback className="text-4xl">{user?.username?.[0].toUpperCase()}</AvatarFallback>
+              </Avatar>
+            </div>
+            <div className="col-span-2 space-y-4">
+              <div className="flex items-center gap-4">
+                <h1 className="text-xl md:text-2xl font-light text-foreground">{user?.username}</h1>
+                 <Button variant="secondary" size="sm" className="hidden md:inline-flex" asChild>
+                  <Link href="/profile/edit">Edit Profile</Link>
+                 </Button>
+                 <DropdownMenu>
+                  <DropdownMenuTrigger asChild>
+                    <Button variant="ghost" size="icon">
+                      <Settings className="h-5 w-5" />
+                    </Button>
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent align="end" className="w-48">
+                    <DropdownMenuItem onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}>
+                      {theme === 'dark' ? <Sun className="mr-2 h-4 w-4" /> : <Moon className="mr-2 h-4 w-4" />}
+                      <span>Toggle Theme</span>
+                    </DropdownMenuItem>
+                     <DropdownMenuItem onClick={handleLogout}>
+                      <LogOut className="mr-2 h-4 w-4" />
+                      <span>Log out</span>
+                    </DropdownMenuItem>
+                    <DropdownMenuSeparator />
+                    <AlertDialog>
+                        <AlertDialogTrigger asChild>
+                             <DropdownMenuItem onSelect={(e) => e.preventDefault()} className="text-destructive focus:bg-destructive/10 focus:text-destructive">
+                              <Trash2 className="mr-2 h-4 w-4" />
+                              <span>Delete Account</span>
+                             </DropdownMenuItem>
+                        </AlertDialogTrigger>
+                        <AlertDialogContent>
+                          <AlertDialogHeader>
+                            <AlertDialogTitle>Are you absolutely sure?</AlertDialogTitle>
+                            <AlertDialogDescription>
+                              This action cannot be undone. This will permanently delete your
+                              account and remove your data from our servers.
+                            </AlertDialogDescription>
+                          </AlertDialogHeader>
+                          <AlertDialogFooter>
+                            <AlertDialogCancel>Cancel</AlertDialogCancel>
+                            <AlertDialogAction onClick={handleDeleteAccount} className="bg-destructive hover:bg-destructive/90">
+                              Delete
+                            </AlertDialogAction>
+                          </AlertDialogFooter>
+                        </AlertDialogContent>
+                      </AlertDialog>
+                  </DropdownMenuContent>
+                </DropdownMenu>
               </div>
-               <Button variant="outline" size="sm" className="w-full md:hidden" asChild>
-                 <Link href="/profile/edit">Edit Profile</Link>
-               </Button>
-              <div className="hidden md:flex items-center gap-6">
+              
+              <div className="hidden md:flex items-center gap-6 text-sm">
                 <p><span className="font-semibold">{userPosts.length}</span> posts</p>
                 <p><span className="font-semibold">256</span> followers</p>
                 <p><span className="font-semibold">189</span> following</p>
               </div>
-              <div>
-                <p className="font-semibold">{user?.username}</p>
+              
+              <div className="hidden md:block">
+                <p className="font-semibold text-sm">{user?.username}</p>
                  <p className="text-sm text-muted-foreground">{user?.status}</p>
               </div>
             </div>
           </div>
+           <Button variant="secondary" size="sm" className="w-full mt-4 md:hidden" asChild>
+             <Link href="/profile/edit">Edit Profile</Link>
+           </Button>
+           <div className="md:hidden mt-4">
+              <p className="font-semibold text-sm">{user?.username}</p>
+              <p className="text-sm text-muted-foreground">{user?.status}</p>
+           </div>
         </header>
 
         {/* Mobile Stats */}
         <div className="flex justify-around border-t border-b border-border p-3 md:hidden">
             <div className="text-center">
                 <p className="font-semibold">{userPosts.length}</p>
-                <p className="text-sm text-muted-foreground">posts</p>
+                <p className="text-xs text-muted-foreground">posts</p>
             </div>
             <div className="text-center">
                 <p className="font-semibold">256</p>
-                <p className="text-sm text-muted-foreground">followers</p>
+                <p className="text-xs text-muted-foreground">followers</p>
             </div>
              <div className="text-center">
                 <p className="font-semibold">189</p>
-                <p className="text-sm text-muted-foreground">following</p>
+                <p className="text-xs text-muted-foreground">following</p>
             </div>
         </div>
 
         {/* Post Grid */}
         <main>
             <div className="border-t border-border flex justify-center p-2">
-                <Button variant="ghost" size="sm" className="flex items-center gap-2 text-primary">
-                    <Grid3x3 className="h-5 w-5" />
-                    <span className="font-semibold">POSTS</span>
+                <Button variant="ghost" size="sm" className="flex items-center gap-2 text-primary border-t-2 border-primary -mt-px rounded-none">
+                    <Grid3x3 className="h-4 w-4" />
+                    <span className="font-semibold text-xs">POSTS</span>
                 </Button>
             </div>
             {userPosts.length > 0 ? (

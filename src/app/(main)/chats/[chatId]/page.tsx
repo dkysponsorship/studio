@@ -83,13 +83,12 @@ export default function ChatPage() {
       </header>
       <div className="flex-1 overflow-y-auto bg-muted/20">
         <ScrollArea className="h-full p-4">
-          <div className="space-y-4">
+          <div className="space-y-2">
               {messages.map(message => (
-                  <div key={message.id} className={cn("flex w-max max-w-[75%] flex-col gap-2 rounded-lg px-3 py-2 text-sm", message.self ? "ml-auto bg-primary text-primary-foreground instagram-gradient" : "bg-muted")}>
-                      {!message.self && <p className="font-bold">{chatInfo.name}</p>}
+                  <div key={message.id} className={cn("flex w-max max-w-[75%] flex-col gap-1 rounded-2xl px-3 py-2 text-sm", message.self ? "ml-auto bg-primary text-primary-foreground instagram-gradient" : "bg-muted")}>
                       <p>{message.content}</p>
-                      <div className={cn("flex items-center gap-2 self-end", message.self ? "text-primary-foreground/80" : "text-muted-foreground")}>
-                        <span className="text-xs">{message.timestamp}</span>
+                      <div className={cn("flex items-center gap-2 self-end text-[10px]", message.self ? "text-primary-foreground/80" : "text-muted-foreground")}>
+                        <span>{message.timestamp}</span>
                         {message.self && (
                            message.read ? <CheckCheck className="h-4 w-4" /> : <Check className="h-4 w-4" />
                         )}
@@ -103,7 +102,7 @@ export default function ChatPage() {
         <form onSubmit={handleSendMessage} className="relative">
           <Input 
             placeholder="Type a message..." 
-            className="pr-24"
+            className="pr-24 rounded-full"
             value={newMessage}
             onChange={(e) => setNewMessage(e.target.value)}
           />
