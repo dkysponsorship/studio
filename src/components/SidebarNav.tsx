@@ -1,7 +1,7 @@
 'use client';
 
 import { usePathname, useRouter } from 'next/navigation';
-import { Home, MessageSquare, Users, Group, LogOut, Settings, Moon, Sun, User } from 'lucide-react';
+import { Home, MessageSquare, Users, Group, LogOut, Settings, Moon, Sun, User, PlusSquare } from 'lucide-react';
 import { useTheme } from 'next-themes';
 import { useAuth } from '@/hooks/useAuth';
 import {
@@ -22,16 +22,17 @@ import { Button } from './ui/button';
 const navItems = [
   { href: '/home', icon: Home, label: 'Home' },
   { href: '/chats', icon: MessageSquare, label: 'Chats' },
+  { href: '/upload', icon: PlusSquare, label: 'Upload' },
   { href: '/friends', icon: Users, label: 'Friends' },
   { href: '/groups', icon: Group, label: 'Groups' },
 ];
 
 const mobileNavItems = [
-  { href: '/home', icon: Home, label: 'Home' },
-  { href: '/chats', icon: MessageSquare, label: 'Chats' },
-  { href: '/friends', icon: Users, label: 'Friends' },
-  { href: '/groups', icon: Group, label: 'Groups' },
-  { href: '/profile', icon: User, label: 'Profile' }
+    { href: '/home', icon: Home, label: 'Home' },
+    { href: '/chats', icon: MessageSquare, label: 'Chats' },
+    { href: '/upload', icon: PlusSquare, label: 'Upload' },
+    { href: '/friends', icon: Users, label: 'Friends' },
+    { href: '/profile', icon: User, label: 'Profile' }
 ];
 
 export function SidebarNav() {
