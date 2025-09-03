@@ -8,6 +8,7 @@ import { UserSearch } from '@/components/UserSearch';
 import { useToast } from '@/hooks/use-toast';
 import { useAuth } from '@/hooks/useAuth';
 import { Check, X } from 'lucide-react';
+import Link from 'next/link';
 
 export default function FriendsPage() {
   const { friends, requests, acceptFriendRequest, declineFriendRequest } = useAuth();
@@ -70,7 +71,9 @@ export default function FriendsPage() {
                         <AvatarFallback>{friend.name[0]}</AvatarFallback>
                       </Avatar>
                       <span className="font-semibold text-foreground">{friend.name}</span>
-                      <Button variant="secondary" size="sm" className="w-full">Message</Button>
+                      <Button asChild variant="secondary" size="sm" className="w-full">
+                        <Link href={`/chats/${friend.id}`}>Message</Link>
+                      </Button>
                     </div>
                   ))
                 ) : (
