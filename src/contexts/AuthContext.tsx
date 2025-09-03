@@ -18,13 +18,26 @@ export interface UserProfile {
   status?: string;
 }
 
+export interface Friend {
+  id: number;
+  name: string;
+  avatar: string;
+  dataAiHint: string;
+}
+
+export interface FriendRequest extends Friend {}
+
 interface AuthContextType {
   user: UserProfile | null;
   loading: boolean;
+  friends: Friend[];
+  requests: FriendRequest[];
   login: (email: string, pass: string) => Promise<void>;
   signup: (email: string, pass: string) => Promise<void>;
   logout: () => Promise<void>;
   updateUserProfile: (profileData: Partial<UserProfile>) => Promise<void>;
+  acceptFriendRequest: (request: FriendRequest) => void;
+  declineFriendRequest: (request: FriendRequest) => void;
 }
 
 export const AuthContext = createContext<AuthContextType | undefined>(undefined);
@@ -33,21 +46,30 @@ export const AuthContext = createContext<AuthContextType | undefined>(undefined)
 // In a real app, these would interact with Firebase Auth and Firestore.
 const MOCK_USER_ID = 'mock-user-123';
 
-const getMockUser = (): UserProfile | null => {
-  if (typeof window === 'undefined') return null;
-  const userJson = sessionStorage.getItem('mockUser');
-  return userJson ? JSON.parse(userJson) : null;
+const getMockData = <T>(key: string, defaultValue: T): T => {
+  if (typeof window === 'undefined') return defaultValue;
+  const dataJson = sessionStorage.getItem(key);
+  return dataJson ? JSON.parse(dataJson) : defaultValue;
 };
 
-const setMockUser = (user: UserProfile | null) => {
+const setMockData = <T>(key: string, data: T) => {
   if (typeof window === 'undefined') return;
-  if (user) {
-    sessionStorage.setItem('mockUser', JSON.stringify(user));
+  if (data) {
+    sessionStorage.setItem(key, JSON.stringify(data));
   } else {
-    sessionStorage.removeItem('mockUser');
+    sessionStorage.removeItem(key);
   }
 };
 
+const initialFriends: Friend[] = [
+    { id: 1, name: 'Alice', avatar: 'https://picsum.photos/100/100?random=1', dataAiHint: 'woman portrait' },
+    { id: 2, name: 'Bob', avatar: 'https://picsum.photos/100/100?random=2', dataAiHint: 'man portrait' },
+];
+
+const initialRequests: FriendRequest[] = [
+    { id: 3, name: 'Charlie', avatar: 'https://picsum.photos/100/100?random=3', dataAiHint: 'person smiling' },
+    { id: 4, name: 'Diana', avatar: 'https://picsum.photos/100/100?random=4', dataAiHint: 'woman happy' },
+];
 
 const mockLogin = async (email: string, pass: string): Promise<UserProfile> => {
   console.log('Mock login for:', email);
@@ -60,7 +82,14 @@ const mockLogin = async (email: string, pass: string): Promise<UserProfile> => {
     status: 'Ready to chat!',
     profile_pic: 'https://picsum.photos/100/100?random=0',
   };
-  setMockUser(user);
+  setMockData('mockUser', user);
+  // Also set initial friends/requests on login if not present
+  if (!sessionStorage.getItem('mockFriends')) {
+    setMockData('mockFriends', initialFriends);
+  }
+  if (!sessionStorage.getItem('mockRequests')) {
+    setMockData('mockRequests', initialRequests);
+  }
   return user;
 };
 
@@ -72,35 +101,43 @@ const mockSignup = async (email: string, pass: string): Promise<UserProfile> => 
     uid: MOCK_USER_ID,
     email,
   };
-  setMockUser(user);
+  setMockData('mockUser', user);
+  setMockData('mockFriends', initialFriends);
+  setMockData('mockRequests', initialRequests);
   return user;
 };
 
 const mockLogout = async () => {
   console.log('Mock logout');
   await new Promise(res => setTimeout(res, 300));
-  setMockUser(null);
+  sessionStorage.removeItem('mockUser');
+  sessionStorage.removeItem('mockFriends');
+  sessionStorage.removeItem('mockRequests');
 };
 
 const mockUpdateProfile = async (data: Partial<UserProfile>) => {
   console.log('Mock profile update with:', data);
   await new Promise(res => setTimeout(res, 500));
-  const currentUser = getMockUser();
+  const currentUser = getMockData<UserProfile | null>('mockUser', null);
   if (currentUser) {
     const updatedUser = { ...currentUser, ...data };
-    setMockUser(updatedUser);
+    setMockData('mockUser', updatedUser);
   }
 };
 
 export const AuthProvider = ({ children }: { children: ReactNode }) => {
   const [user, setUser] = useState<UserProfile | null>(null);
+  const [friends, setFriends] = useState<Friend[]>([]);
+  const [requests, setRequests] = useState<FriendRequest[]>([]);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     // Simulate checking auth state on mount
     const checkAuthState = async () => {
       await new Promise(res => setTimeout(res, 500)); // Simulate latency
-      setUser(getMockUser());
+      setUser(getMockData<UserProfile | null>('mockUser', null));
+      setFriends(getMockData<Friend[]>('mockFriends', initialFriends));
+      setRequests(getMockData<FriendRequest[]>('mockRequests', initialRequests));
       setLoading(false);
     };
 
@@ -110,30 +147,55 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   const login = async (email: string, pass: string) => {
     const loggedInUser = await mockLogin(email, pass);
     setUser(loggedInUser);
+    setFriends(getMockData<Friend[]>('mockFriends', initialFriends));
+    setRequests(getMockData<FriendRequest[]>('mockRequests', initialRequests));
   };
 
   const signup = async (email: string, pass: string) => {
     const signedUpUser = await mockSignup(email, pass);
     setUser(signedUpUser);
+    setFriends(getMockData<Friend[]>('mockFriends', initialFriends));
+    setRequests(getMockData<FriendRequest[]>('mockRequests', initialRequests));
   };
 
   const logout = async () => {
     await mockLogout();
     setUser(null);
+    setFriends([]);
+    setRequests([]);
   };
   
   const updateUserProfile = async (profileData: Partial<UserProfile>) => {
     await mockUpdateProfile(profileData);
     setUser(prevUser => prevUser ? {...prevUser, ...profileData} : null);
   };
+  
+  const acceptFriendRequest = (request: FriendRequest) => {
+    const newRequests = requests.filter(r => r.id !== request.id);
+    const newFriends = [...friends, { id: request.id, name: request.name, avatar: request.avatar, dataAiHint: request.dataAiHint }];
+    setRequests(newRequests);
+    setFriends(newFriends);
+    setMockData('mockRequests', newRequests);
+    setMockData('mockFriends', newFriends);
+  };
+
+  const declineFriendRequest = (request: FriendRequest) => {
+    const newRequests = requests.filter(r => r.id !== request.id);
+    setRequests(newRequests);
+    setMockData('mockRequests', newRequests);
+  };
 
   const value = {
     user,
     loading,
+    friends,
+    requests,
     login,
     signup,
     logout,
-    updateUserProfile
+    updateUserProfile,
+    acceptFriendRequest,
+    declineFriendRequest,
   };
 
   return <AuthContext.Provider value={value}>{!loading && children}</AuthContext.Provider>;

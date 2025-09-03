@@ -1,40 +1,28 @@
 'use client';
 
-import { useState } from 'react';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { UserSearch } from '@/components/UserSearch';
 import { useToast } from '@/hooks/use-toast';
+import { useAuth } from '@/hooks/useAuth';
 import { Check, X } from 'lucide-react';
 
-const initialFriends = [
-  { id: 1, name: 'Alice', avatar: 'https://picsum.photos/100/100?random=1', dataAiHint: 'woman portrait' },
-  { id: 2, name: 'Bob', avatar: 'https://picsum.photos/100/100?random=2', dataAiHint: 'man portrait' },
-];
-
-const initialRequests = [
-  { id: 3, name: 'Charlie', avatar: 'https://picsum.photos/100/100?random=3', dataAiHint: 'person smiling' },
-  { id: 4, name: 'Diana', avatar: 'https://picsum.photos/100/100?random=4', dataAiHint: 'woman happy' },
-];
-
 export default function FriendsPage() {
-  const [friends, setFriends] = useState(initialFriends);
-  const [requests, setRequests] = useState(initialRequests);
+  const { friends, requests, acceptFriendRequest, declineFriendRequest } = useAuth();
   const { toast } = useToast();
 
-  const handleAcceptRequest = (request: typeof initialRequests[0]) => {
-    setRequests(requests.filter(r => r.id !== request.id));
-    setFriends([...friends, { id: request.id, name: request.name, avatar: request.avatar, dataAiHint: request.dataAiHint }]);
+  const handleAcceptRequest = (request: typeof requests[0]) => {
+    acceptFriendRequest(request);
     toast({
       title: 'Friend Request Accepted',
       description: `You are now friends with ${request.name}.`,
     });
   };
 
-  const handleDeclineRequest = (request: typeof initialRequests[0]) => {
-    setRequests(requests.filter(r => r.id !== request.id));
+  const handleDeclineRequest = (request: typeof requests[0]) => {
+    declineFriendRequest(request);
     toast({
       title: 'Friend Request Declined',
       description: `You have declined the friend request from ${request.name}.`,
