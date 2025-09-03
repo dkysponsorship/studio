@@ -65,7 +65,7 @@ export default function ChatPage({ params }: { params: { chatId: string } }) {
           </div>
         </ScrollArea>
       </div>
-      <footer className="p-3 border-t shrink-0">
+      <footer className="p-3 border-t shrink-0 bg-background">
         <div className="relative">
           <Input placeholder="Type a message..." className="pr-24" />
           <div className="absolute right-2 top-1/2 -translate-y-1/2 flex items-center">

@@ -26,8 +26,8 @@ export default function ChatsLayout({
   return (
     <div className="flex h-full bg-background text-foreground">
       <aside className={cn(
-        "w-full md:w-1/3 lg:w-1/4 flex flex-col border-r border-border",
-        isChatPage && 'hidden md:flex'
+        "w-full md:w-1/3 lg:w-1/4 flex-col border-r border-border",
+        isChatPage ? 'hidden md:flex' : 'flex'
       )}>
         <header className="p-4 border-b border-border">
           <h1 className="font-headline text-2xl font-bold">Chats</h1>
@@ -63,7 +63,7 @@ export default function ChatsLayout({
           </div>
         </ScrollArea>
       </aside>
-      <div className="flex-1 flex flex-col">{children}</div>
+      <main className="flex flex-col flex-1">{children}</main>
     </div>
   );
 }
