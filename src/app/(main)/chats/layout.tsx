@@ -21,12 +21,6 @@ export default function ChatsLayout({
   
   // Combine friends and other potential chat partners if any
   const chatUsers = [...friends]; 
-  
-  // Create a Set of chat IDs that exist to quickly check
-  const existingChatIds = new Set(Object.keys(chats));
-  
-  // We should also show friend requests as potential chats
-  // Let's assume for now we only show established friends
 
   return (
     <div className="theme-chats flex h-full bg-background text-foreground">
@@ -48,11 +42,6 @@ export default function ChatsLayout({
               const chat = chats[chatId];
               const lastMessage = chat?.messages[chat.messages.length - 1];
               const hasUnread = chat?.messages.some(m => !m.self && !m.read);
-
-              // Only show users who have an active chat
-              if (!existingChatIds.has(chatId)) {
-                return null;
-              }
 
               return (
               <Link
