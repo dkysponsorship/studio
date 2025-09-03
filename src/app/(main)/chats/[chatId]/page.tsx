@@ -85,7 +85,7 @@ export default function ChatPage() {
         <ScrollArea className="h-full p-4">
           <div className="space-y-4">
               {messages.map(message => (
-                  <div key={message.id} className={cn("flex w-max max-w-[75%] flex-col gap-2 rounded-lg px-3 py-2 text-sm", message.self ? "ml-auto bg-primary text-primary-foreground" : "bg-muted")}>
+                  <div key={message.id} className={cn("flex w-max max-w-[75%] flex-col gap-2 rounded-lg px-3 py-2 text-sm", message.self ? "ml-auto bg-primary text-primary-foreground instagram-gradient" : "bg-muted")}>
                       {!message.self && <p className="font-bold">{chatInfo.name}</p>}
                       <p>{message.content}</p>
                       <div className={cn("flex items-center gap-2 self-end", message.self ? "text-primary-foreground/80" : "text-muted-foreground")}>
