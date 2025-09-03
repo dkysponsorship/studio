@@ -12,7 +12,7 @@ import Link from 'next/link';
 import { useToast } from '@/hooks/use-toast';
 import { useAuth } from '@/hooks/useAuth';
 
-// This data is now managed in AuthContext, but we need a static map for user info
+// Mock data for user info since it's not part of the Chat object itself
 const chatUsers = [
   { id: '1', name: 'Alice', avatar: 'https://picsum.photos/100/100?random=1' },
   { id: '2', name: 'Bob', avatar: 'https://picsum.photos/100/100?random=2' },
