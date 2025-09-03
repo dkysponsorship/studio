@@ -1,7 +1,7 @@
 
 'use client';
 
-import { useState, useRef, useEffect } from 'react';
+import { useState, useRef, useEffect, use } from 'react';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -21,7 +21,8 @@ const chatUsers = [
 ];
 
 
-export default function ChatPage({ params: { chatId } }: { params: { chatId: string } }) {
+export default function ChatPage({ params }: { params: { chatId: string } }) {
+  const { chatId } = use(Promise.resolve(params));
   const { chats, addMessage, markChatAsRead } = useAuth();
   
   const chatInfo = chatUsers.find(c => c.id === chatId);
