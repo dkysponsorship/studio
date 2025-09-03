@@ -119,7 +119,6 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
         email: firebaseUser.email,
         username: firebaseUser.email?.split('@')[0] || `user_${firebaseUser.uid.substring(0, 6)}`,
         profile_pic: `https://picsum.photos/100/100?random=${Math.floor(Math.random() * 100)}`,
-        status: 'Welcome to ChirpChat!',
         friends: [],
         followers: [],
         following: [],
@@ -135,12 +134,12 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
       setFriends([]);
       return;
     }
-    const friendsQuery = query(collection(db, 'users'), where('uid', 'in', userProfile.friends));
+    const friendsQuery = query(collection(db, 'users'), where('__name__', 'in', userProfile.friends));
     const friendsSnapshot = await getDocs(friendsQuery);
     const friendsList = friendsSnapshot.docs.map(doc => {
       const data = doc.data();
       return {
-        id: data.uid,
+        id: doc.id,
         name: data.username || 'Unknown',
         avatar: data.profile_pic || '',
         dataAiHint: 'person portrait'
@@ -189,117 +188,123 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   };
 
   useEffect(() => {
-    let postsUnsubscribe: () => void;
-    let requestsUnsubscribe: () => void;
+    let postsUnsubscribe: (() => void) | undefined;
+    let requestsUnsubscribe: (() => void) | undefined;
     let chatsUnsubscribers: (() => void)[] = [];
-    let userUnsubscribe: () => void;
+    let userUnsubscribe: (() => void) | undefined;
 
-    const setupSubscriptions = (currentUser: UserProfile) => {
-      // Subscribe to user profile changes (for followers/following/profile pic)
-      userUnsubscribe = onSnapshot(doc(db, "users", currentUser.uid), (doc) => {
-        if (doc.exists()) {
-          const updatedUserProfile = { uid: currentUser.uid, ...doc.data() } as UserProfile;
-          setUser(updatedUserProfile);
-          // Re-fetch friends if the friends list has changed
-          if (JSON.stringify(user?.friends) !== JSON.stringify(updatedUserProfile.friends)) {
-            fetchFriends(updatedUserProfile);
-          }
-        }
-      });
-
-      // Subscribe to posts
-      const postsQuery = query(collection(db, 'posts'), orderBy('createdAt', 'desc'), limit(50));
-      postsUnsubscribe = onSnapshot(postsQuery, async (snapshot) => {
-        const postsData: Post[] = await Promise.all(snapshot.docs.map(async (docData) => {
-            const post = docData.data();
-            const userSnap = await getDoc(doc(db, 'users', post.userId));
-            const userData = userSnap.data();
-            return {
-                id: docData.id,
-                user: {
-                    uid: post.userId,
-                    name: userData?.username || 'Unknown',
-                    avatar: userData?.profile_pic || ''
-                },
-                image: post.image,
-                dataAiHint: post.dataAiHint,
-                caption: post.caption,
-                likes: post.likes || 0,
-                comments: post.comments || 0,
-                createdAt: post.createdAt,
-            } as Post;
-        }));
-        setPosts(postsData);
-      });
-
-      // Subscribe to friend requests
-      const requestsQuery = query(collection(db, 'friendRequests'), where('to', '==', currentUser.uid), where('status', '==', 'pending'));
-      requestsUnsubscribe = onSnapshot(requestsQuery, async (snapshot) => {
-        const requestsList = await Promise.all(snapshot.docs.map(async (docData) => {
-          const request = docData.data();
-          const fromUserSnap = await getDoc(doc(db, 'users', request.from));
-          const fromUserData = fromUserSnap.data();
-          return {
-            id: docData.id,
-            from: request.from,
-            name: fromUserData?.username || 'Unknown',
-            avatar: fromUserData?.profile_pic || '',
-            dataAiHint: 'person portrait'
-          } as FriendRequest;
-        }));
-        setRequests(requestsList);
-      });
-
-      // Subscribe to chats
-      if (currentUser.friends) {
-          chatsUnsubscribers.forEach(unsub => unsub()); // Clear old chat listeners
-          chatsUnsubscribers = currentUser.friends.map(friendId => {
-              const chatId = [currentUser.uid, friendId].sort().join('_');
-              const messagesQuery = query(collection(db, 'chats', chatId, 'messages'), orderBy('timestamp', 'asc'));
-              return onSnapshot(messagesQuery, (snapshot) => {
-                  const messages = snapshot.docs.map(doc => ({
-                      id: doc.id,
-                      self: doc.data().senderId === currentUser.uid,
-                      ...doc.data()
-                  })) as Message[];
-                  
-                  setChats(prev => ({
-                      ...prev,
-                      [friendId]: { id: friendId, messages }
-                  }));
-              });
-          });
-      }
-    };
-
-    const unsubscribeAuth = onAuthStateChanged(auth, async (firebaseUser) => {
-      setLoading(true);
-      if (firebaseUser) {
-        const userProfile = await handleUserProfile(firebaseUser);
-        await fetchFriends(userProfile);
-        setupSubscriptions(userProfile);
-      } else {
-        setUser(null);
-        setFriends([]);
-        setPosts([]);
-        setRequests([]);
-        setChats({});
+    const cleanupSubscriptions = () => {
         if (userUnsubscribe) userUnsubscribe();
         if (postsUnsubscribe) postsUnsubscribe();
         if (requestsUnsubscribe) requestsUnsubscribe();
         chatsUnsubscribers.forEach(unsub => unsub());
-      }
-      setLoading(false);
+        chatsUnsubscribers = [];
+    };
+
+    const setupSubscriptions = (currentUser: UserProfile) => {
+        cleanupSubscriptions(); // Clean up old subscriptions before setting new ones
+
+        // Subscribe to user profile changes
+        userUnsubscribe = onSnapshot(doc(db, "users", currentUser.uid), (doc) => {
+            if (doc.exists()) {
+                const updatedUserProfile = { uid: currentUser.uid, ...doc.data() } as UserProfile;
+                setUser(prevUser => ({...prevUser, ...updatedUserProfile}));
+                
+                const prevFriends = user?.friends || [];
+                if (JSON.stringify(prevFriends) !== JSON.stringify(updatedUserProfile.friends)) {
+                    fetchFriends(updatedUserProfile);
+                }
+            }
+        });
+
+        // Subscribe to posts
+        const postsQuery = query(collection(db, 'posts'), orderBy('createdAt', 'desc'), limit(50));
+        postsUnsubscribe = onSnapshot(postsQuery, async (snapshot) => {
+            const postsData: Post[] = await Promise.all(snapshot.docs.map(async (docData) => {
+                const post = docData.data();
+                const userSnap = await getDoc(doc(db, 'users', post.userId));
+                const userData = userSnap.data();
+                return {
+                    id: docData.id,
+                    user: {
+                        uid: post.userId,
+                        name: userData?.username || 'Unknown',
+                        avatar: userData?.profile_pic || ''
+                    },
+                    image: post.image,
+                    dataAiHint: post.dataAiHint,
+                    caption: post.caption,
+                    likes: post.likes || 0,
+                    comments: post.comments || 0,
+                    createdAt: post.createdAt,
+                } as Post;
+            }));
+            setPosts(postsData);
+        });
+
+        // Subscribe to friend requests
+        const requestsQuery = query(collection(db, 'friendRequests'), where('to', '==', currentUser.uid), where('status', '==', 'pending'));
+        requestsUnsubscribe = onSnapshot(requestsQuery, async (snapshot) => {
+            const requestsList = await Promise.all(snapshot.docs.map(async (docData) => {
+                const request = docData.data();
+                const fromUserSnap = await getDoc(doc(db, 'users', request.from));
+                const fromUserData = fromUserSnap.data();
+                return {
+                    id: docData.id,
+                    from: request.from,
+                    name: fromUserData?.username || 'Unknown',
+                    avatar: fromUserData?.profile_pic || '',
+                    dataAiHint: 'person portrait'
+                } as FriendRequest;
+            }));
+            setRequests(requestsList);
+        });
+
+        // Subscribe to chats
+        if (currentUser.friends) {
+            chatsUnsubscribers = currentUser.friends.map(friendId => {
+                const chatId = [currentUser.uid, friendId].sort().join('_');
+                const messagesQuery = query(collection(db, 'chats', chatId, 'messages'), orderBy('timestamp', 'asc'));
+                return onSnapshot(messagesQuery, (snapshot) => {
+                    const messages = snapshot.docs.map(doc => ({
+                        id: doc.id,
+                        self: doc.data().senderId === currentUser.uid,
+                        timestamp: doc.data().timestamp?.toDate().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) || 'now',
+                        ...doc.data()
+                    })) as Message[];
+                    
+                    setChats(prev => ({
+                        ...prev,
+                        [friendId]: { id: friendId, messages }
+                    }));
+                });
+            });
+        }
+    };
+
+    const unsubscribeAuth = onAuthStateChanged(auth, async (firebaseUser) => {
+        setLoading(true);
+        if (firebaseUser) {
+            const userProfile = await handleUserProfile(firebaseUser);
+            await fetchFriends(userProfile);
+            setupSubscriptions(userProfile);
+        } else {
+            cleanupSubscriptions();
+            setUser(null);
+            setFriends([]);
+            setPosts([]);
+            setRequests([]);
+            setChats({});
+        }
+        setLoading(false);
     });
 
     return () => {
-      unsubscribeAuth();
-      if (userUnsubscribe) userUnsubscribe();
-      if (postsUnsubscribe) postsUnsubscribe();
-      if (requestsUnsubscribe) requestsUnsubscribe();
-      chatsUnsubscribers.forEach(unsub => unsub());
+        unsubscribeAuth();
+        cleanupSubscriptions();
     };
-  }, [fetchFriends, user?.friends]);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const login = async (email: string, pass: string) => {
     await signInWithEmailAndPassword(auth, email, pass);
@@ -459,8 +464,10 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     markChatAsRead,
     sendFriendRequest,
     followUser,
-    unfollowUser,
+unfollowUser,
   };
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 };
+
+    
