@@ -9,6 +9,7 @@ import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle }
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Logo } from '@/components/Logo';
+import { FirebaseError } from 'firebase/app';
 
 const GoogleIcon = (props: React.SVGProps<SVGSVGElement>) => (
     <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 48 48" {...props}>
@@ -36,8 +37,12 @@ export default function SignupPage() {
       await signup(email, password);
       router.push('/welcome');
     } catch (err) {
-      setError('Failed to create an account. Please try again.');
       console.error(err);
+      if (err instanceof FirebaseError && err.code === 'auth/email-already-in-use') {
+        setError('This email address is already in use. Please log in or use a different email.');
+      } else {
+        setError('Failed to create an account. Please try again.');
+      }
     } finally {
       setLoading(false);
     }
