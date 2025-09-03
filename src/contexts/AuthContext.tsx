@@ -1,7 +1,7 @@
 
 'use client';
 
-import React, { createContext, useState, useEffect, ReactNode } from 'react';
+import React, { createContext, useState, useEffect, ReactNode, useCallback } from 'react';
 import { 
   onAuthStateChanged, 
   User as FirebaseUser, 
@@ -10,7 +10,7 @@ import {
   signInWithEmailAndPassword,
   deleteUser,
 } from 'firebase/auth';
-import { doc, getDoc, setDoc } from 'firebase/firestore';
+import { doc, getDoc, setDoc, collection, query, where, getDocs, writeBatch, serverTimestamp, onSnapshot, orderBy, limit, addDoc } from 'firebase/firestore';
 import { auth, db } from '@/lib/firebase';
 
 
@@ -21,22 +21,29 @@ export interface UserProfile {
   username?: string;
   profile_pic?: string;
   status?: string;
+  friends?: string[]; // Array of friend UIDs
 }
 
 export interface Friend {
-  id: number;
+  id: string; // UID
   name: string;
   avatar: string;
   dataAiHint: string;
 }
 
-export interface FriendRequest extends Friend {}
+export interface FriendRequest {
+  id: string; // document ID
+  from: string; // UID of sender
+  name: string;
+  avatar: string;
+  dataAiHint: string;
+}
 
 export interface Post {
-    id: number;
+    id: string; // Document ID
     user: {
       uid: string;
-      name: string;
+      name:string;
       avatar: string;
     };
     image: string;
@@ -44,13 +51,14 @@ export interface Post {
     caption: string;
     likes: number;
     comments: number;
+    createdAt: any;
 }
 
 export interface Message {
-  id: number;
-  sender: string;
+  id: string; // Document ID
+  senderId: string;
   content: string;
-  timestamp: string;
+  timestamp: any;
   self: boolean;
   read: boolean;
 }
@@ -72,108 +80,17 @@ interface AuthContextType {
   signup: (email: string, pass: string) => Promise<void>;
   logout: () => Promise<void>;
   updateUserProfile: (profileData: Partial<UserProfile>) => Promise<void>;
-  acceptFriendRequest: (request: FriendRequest) => void;
-  declineFriendRequest: (request: FriendRequest) => void;
-  addPost: (postData: { caption: string; image: string; dataAiHint: string }) => void;
-  updatePost: (postId: number, postData: Partial<Post>) => void;
+  acceptFriendRequest: (request: FriendRequest) => Promise<void>;
+  declineFriendRequest: (request: FriendRequest) => Promise<void>;
+  addPost: (postData: { caption: string; image: string; dataAiHint: string }) => Promise<void>;
+  updatePost: (postId: string, postData: Partial<Post>) => Promise<void>;
   deleteAccount: () => Promise<void>;
-  addMessage: (chatId: string, content: string) => void;
-  markChatAsRead: (chatId: string) => void;
+  addMessage: (chatId: string, content: string) => Promise<void>;
+  markChatAsRead: (chatId: string) => Promise<void>;
+  sendFriendRequest: (userId: string) => Promise<void>;
 }
 
 export const AuthContext = createContext<AuthContextType | undefined>(undefined);
-
-// MOCK DATA (to be replaced with Firestore interactions)
-const getMockData = <T>(key: string, defaultValue: T): T => {
-  if (typeof window === 'undefined') return defaultValue;
-  const dataJson = sessionStorage.getItem(key);
-  return dataJson ? JSON.parse(dataJson) : defaultValue;
-};
-
-const setMockData = <T>(key: string, data: T) => {
-  if (typeof window === 'undefined') return;
-  if (data) {
-    sessionStorage.setItem(key, JSON.stringify(data));
-  } else {
-    sessionStorage.removeItem(key);
-  }
-};
-
-const initialFriends: Friend[] = [
-    { id: 1, name: 'Alice', avatar: 'https://picsum.photos/100/100?random=1', dataAiHint: 'woman portrait' },
-    { id: 2, name: 'Bob', avatar: 'https://picsum.photos/100/100?random=2', dataAiHint: 'man portrait' },
-];
-
-const initialRequests: FriendRequest[] = [
-    { id: 3, name: 'Charlie', avatar: 'https://picsum.photos/100/100?random=3', dataAiHint: 'person smiling' },
-    { id: 4, name: 'Diana', avatar: 'https://picsum.photos/100/100?random=4', dataAiHint: 'woman happy' },
-];
-
-const initialPosts: Post[] = [
-  {
-    id: 1,
-    user: {
-      uid: 'other-user-1',
-      name: 'Alice',
-      avatar: 'https://picsum.photos/100/100?random=1',
-    },
-    image: 'https://picsum.photos/600/600?random=15',
-    dataAiHint: 'woman smiling',
-    caption: 'Beautiful day at the beach! ☀️',
-    likes: 124,
-    comments: 12,
-  },
-  {
-    id: 2,
-    user: {
-       uid: 'other-user-2',
-      name: 'Bob',
-      avatar: 'https://picsum.photos/100/100?random=2',
-    },
-    image: 'https://picsum.photos/600/600?random=16',
-    dataAiHint: 'mountain landscape',
-    caption: 'Exploring the mountains. The view is breathtaking!',
-    likes: 256,
-    comments: 34,
-  },
-];
-
-const initialChats: Record<string, Chat> = {
-  '1': {
-    id: '1',
-    messages: [
-      { id: 1, sender: 'Alice', content: 'Hey, how are you?', timestamp: '10:30 AM', self: false, read: true },
-      { id: 2, sender: 'Self', content: 'I am good, thanks for asking! How about you?', timestamp: '10:31 AM', self: true, read: true },
-      { id: 3, sender: 'Alice', content: 'Doing great! Just working on the new project.', timestamp: '10:32 AM', self: false, read: true },
-      { id: 4, sender: 'Self', content: 'That sounds exciting! I saw the designs, they look amazing.', timestamp: '10:33 AM', self: true, read: true },
-      { id: 5, sender: 'Alice', content: 'Thanks! I am glad you like them.', timestamp: '10:34 AM', self: false, read: false },
-      { id: 6, sender: 'Alice', content: 'See you tomorrow!', timestamp: '10:42 AM', self: false, read: false },
-    ]
-  },
-  '2': {
-      id: '2',
-      messages: [
-        { id: 1, sender: 'Bob', content: 'Hey, did you get the files?', timestamp: '9:25 AM', self: false, read: true },
-        { id: 2, sender: 'Self', content: 'Yes, I got them. Thanks!', timestamp: '9:26 AM', self: true, read: true },
-        { id: 3, sender: 'Bob', content: 'Sounds good!', timestamp: '9:30 AM', self: false, read: true },
-      ]
-  },
-  '3': {
-      id: '3',
-      messages: [
-        { id: 1, sender: 'Charlie', content: 'Lunch today?', timestamp: 'Yesterday', self: false, read: false },
-        { id: 2, sender: 'Self', content: 'Can\'t today, sorry! Raincheck?', timestamp: 'Yesterday', self: true, read: true },
-        { id: 3, sender: 'Charlie', content: 'Okay, thanks for the update.', timestamp: 'Yesterday', self: false, read: false },
-      ]
-  },
-  '4': {
-      id: '4',
-      messages: [
-        { id: 1, sender: 'Self', content: 'Here is that photo you asked for.', timestamp: 'Yesterday', self: true, read: false },
-      ]
-  }
-};
-
 
 export const AuthProvider = ({ children }: { children: ReactNode }) => {
   const [user, setUser] = useState<UserProfile | null>(null);
@@ -183,11 +100,8 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   const [chats, setChats] = useState<Record<string, Chat>>({});
   const [loading, setLoading] = useState(true);
 
-  const handleUserProfile = async (firebaseUser: FirebaseUser) => {
-    if (!firebaseUser) {
-      setUser(null);
-      return;
-    }
+  // Fetch user profile and create if it doesn't exist
+  const handleUserProfile = async (firebaseUser: FirebaseUser): Promise<UserProfile> => {
     const userRef = doc(db, "users", firebaseUser.uid);
     const docSnap = await getDoc(userRef);
     let userProfile: UserProfile;
@@ -195,47 +109,169 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     if (docSnap.exists()) {
       userProfile = { uid: firebaseUser.uid, ...docSnap.data() } as UserProfile;
     } else {
-      // Create profile if it doesn't exist (new user)
       userProfile = {
         uid: firebaseUser.uid,
         email: firebaseUser.email,
         username: firebaseUser.email?.split('@')[0] || `user_${firebaseUser.uid.substring(0, 6)}`,
         profile_pic: `https://picsum.photos/100/100?random=${Math.floor(Math.random() * 100)}`,
-        status: 'Welcome to ChirpChat!'
+        status: 'Welcome to ChirpChat!',
+        friends: []
       };
-      await setDoc(userRef, userProfile, { merge: true });
+      await setDoc(userRef, userProfile);
+    }
+    setUser(userProfile);
+    return userProfile;
+  };
+  
+  const fetchFriends = useCallback(async (userProfile: UserProfile) => {
+    if (!userProfile.friends || userProfile.friends.length === 0) {
+      setFriends([]);
+      return;
+    }
+    const friendsQuery = query(collection(db, 'users'), where('uid', 'in', userProfile.friends));
+    const friendsSnapshot = await getDocs(friendsQuery);
+    const friendsList = friendsSnapshot.docs.map(doc => {
+      const data = doc.data();
+      return {
+        id: data.uid,
+        name: data.username || 'Unknown',
+        avatar: data.profile_pic || '',
+        dataAiHint: 'person portrait'
+      }
+    });
+    setFriends(friendsList);
+  }, []);
+  
+  const sendFriendRequest = async (userId: string) => {
+    if (!user) throw new Error("Not authenticated");
+    
+    // Check if already friends
+    if(user.friends?.includes(userId)) {
+        throw new Error("You are already friends with this user.");
+    }
+    
+    // Check if a request already exists
+    const requestQuery = query(
+        collection(db, 'friendRequests'),
+        where('from', '==', user.uid),
+        where('to', '==', userId)
+    );
+    const existingRequest = await getDocs(requestQuery);
+    if (!existingRequest.empty) {
+        throw new Error("Friend request already sent.");
     }
 
-    setUser(userProfile);
-
-    // Load mock data
-    setFriends(getMockData<Friend[]>('mockFriends', initialFriends));
-    setRequests(getMockData<FriendRequest[]>('mockRequests', initialRequests));
-    setPosts(getMockData<Post[]>('mockPosts', initialPosts));
-    setChats(getMockData<Record<string, Chat>>('mockChats', initialChats));
+    await addDoc(collection(db, 'friendRequests'), {
+        from: user.uid,
+        to: userId,
+        status: 'pending',
+        createdAt: serverTimestamp()
+    });
   };
 
   useEffect(() => {
-    const unsubscribe = onAuthStateChanged(auth, async (firebaseUser) => {
+    let postsUnsubscribe: () => void;
+    let requestsUnsubscribe: () => void;
+    let chatsUnsubscribers: (() => void)[] = [];
+
+    const setupSubscriptions = (currentUser: UserProfile) => {
+      // Subscribe to posts
+      const postsQuery = query(collection(db, 'posts'), orderBy('createdAt', 'desc'), limit(50));
+      postsUnsubscribe = onSnapshot(postsQuery, async (snapshot) => {
+        const postsData: Post[] = await Promise.all(snapshot.docs.map(async (docData) => {
+            const post = docData.data();
+            const userSnap = await getDoc(doc(db, 'users', post.userId));
+            const userData = userSnap.data();
+            return {
+                id: docData.id,
+                user: {
+                    uid: post.userId,
+                    name: userData?.username || 'Unknown',
+                    avatar: userData?.profile_pic || ''
+                },
+                image: post.image,
+                dataAiHint: post.dataAiHint,
+                caption: post.caption,
+                likes: post.likes || 0,
+                comments: post.comments || 0,
+                createdAt: post.createdAt,
+            };
+        }));
+        setPosts(postsData);
+      });
+
+      // Subscribe to friend requests
+      const requestsQuery = query(collection(db, 'friendRequests'), where('to', '==', currentUser.uid), where('status', '==', 'pending'));
+      requestsUnsubscribe = onSnapshot(requestsQuery, async (snapshot) => {
+        const requestsList = await Promise.all(snapshot.docs.map(async (docData) => {
+          const request = docData.data();
+          const fromUserSnap = await getDoc(doc(db, 'users', request.from));
+          const fromUserData = fromUserSnap.data();
+          return {
+            id: docData.id,
+            from: request.from,
+            name: fromUserData?.username || 'Unknown',
+            avatar: fromUserData?.profile_pic || '',
+            dataAiHint: 'person portrait'
+          };
+        }));
+        setRequests(requestsList);
+      });
+
+      // Subscribe to chats
+      if (currentUser.friends) {
+          chatsUnsubscribers = currentUser.friends.map(friendId => {
+              const chatId = [currentUser.uid, friendId].sort().join('_');
+              const messagesQuery = query(collection(db, 'chats', chatId, 'messages'), orderBy('timestamp', 'asc'));
+              return onSnapshot(messagesQuery, (snapshot) => {
+                  const messages = snapshot.docs.map(doc => ({
+                      id: doc.id,
+                      self: doc.data().senderId === currentUser.uid,
+                      ...doc.data()
+                  })) as Message[];
+                  
+                  setChats(prev => ({
+                      ...prev,
+                      [friendId]: { id: friendId, messages }
+                  }));
+              });
+          });
+      }
+    };
+
+    const unsubscribeAuth = onAuthStateChanged(auth, async (firebaseUser) => {
       setLoading(true);
       if (firebaseUser) {
-        await handleUserProfile(firebaseUser);
+        const userProfile = await handleUserProfile(firebaseUser);
+        await fetchFriends(userProfile);
+        setupSubscriptions(userProfile);
       } else {
         setUser(null);
+        setFriends([]);
+        setPosts([]);
+        setRequests([]);
+        setChats({});
+        if (postsUnsubscribe) postsUnsubscribe();
+        if (requestsUnsubscribe) requestsUnsubscribe();
+        chatsUnsubscribers.forEach(unsub => unsub());
       }
       setLoading(false);
     });
 
-    return () => unsubscribe();
-  }, []);
+    return () => {
+      unsubscribeAuth();
+      if (postsUnsubscribe) postsUnsubscribe();
+      if (requestsUnsubscribe) requestsUnsubscribe();
+      chatsUnsubscribers.forEach(unsub => unsub());
+    };
+  }, [fetchFriends]);
 
   const login = async (email: string, pass: string) => {
     await signInWithEmailAndPassword(auth, email, pass);
   };
 
-  const signup = async (email: string, pass:string) => {
+  const signup = async (email: string, pass: string) => {
     await createUserWithEmailAndPassword(auth, email, pass);
-    // onAuthStateChanged will handle profile creation
   };
 
   const logout = async () => {
@@ -247,6 +283,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     if (currentUser) {
         try {
             await deleteUser(currentUser);
+            // You might want to delete user's data from Firestore as well
         } catch (error) {
             console.error("Error deleting user:", error);
             throw error;
@@ -261,89 +298,79 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     setUser(prevUser => prevUser ? {...prevUser, ...profileData} : null);
   };
   
-  const addPost = (postData: { caption: string; image: string; dataAiHint: string }) => {
-    if (!user) return;
-    const newPost: Post = {
-        id: Date.now(),
-        user: {
-            uid: user.uid,
-            name: user.username || 'User',
-            avatar: user.profile_pic || '',
-        },
+  const addPost = async (postData: { caption: string; image: string; dataAiHint: string }) => {
+    if (!user) throw new Error("User not authenticated");
+    await addDoc(collection(db, 'posts'), {
+        userId: user.uid,
+        caption: postData.caption,
+        image: postData.image,
+        dataAiHint: postData.dataAiHint,
         likes: 0,
         comments: 0,
-        ...postData,
-    };
-    const newPosts = [newPost, ...posts];
-    setPosts(newPosts);
-    setMockData('mockPosts', newPosts);
+        createdAt: serverTimestamp()
+    });
   };
   
-  const updatePost = (postId: number, postData: Partial<Post>) => {
-      const newPosts = posts.map(p => p.id === postId ? { ...p, ...postData } : p);
-      setPosts(newPosts);
-      setMockData('mockPosts', newPosts);
+  const updatePost = async (postId: string, postData: Partial<Post>) => {
+      const postRef = doc(db, 'posts', postId);
+      await setDoc(postRef, postData, { merge: true });
   }
 
-  const acceptFriendRequest = (request: FriendRequest) => {
-    const newRequests = requests.filter(r => r.id !== request.id);
-    const newFriends = [...friends, { id: request.id, name: request.name, avatar: request.avatar, dataAiHint: request.dataAiHint }];
-    setRequests(newRequests);
-    setFriends(newFriends);
-    setMockData('mockRequests', newRequests);
-    setMockData('mockFriends', newFriends);
+  const acceptFriendRequest = async (request: FriendRequest) => {
+    if (!user) throw new Error("Not authenticated");
+    const batch = writeBatch(db);
+
+    // Delete the request
+    const requestRef = doc(db, 'friendRequests', request.id);
+    batch.delete(requestRef);
+
+    // Add friend to current user
+    const currentUserRef = doc(db, 'users', user.uid);
+    batch.update(currentUserRef, {
+        friends: [...(user.friends || []), request.from]
+    });
+    
+    // Add current user to the other user's friends list
+    const friendUserRef = doc(db, 'users', request.from);
+    const friendDoc = await getDoc(friendUserRef);
+    const friendData = friendDoc.data();
+    batch.update(friendUserRef, {
+        friends: [...(friendData?.friends || []), user.uid]
+    });
+
+    await batch.commit();
+    await fetchFriends(user); // Refresh friends list
   };
 
-  const declineFriendRequest = (request: FriendRequest) => {
-    const newRequests = requests.filter(r => r.id !== request.id);
-    setRequests(newRequests);
-    setMockData('mockRequests', newRequests);
+  const declineFriendRequest = async (request: FriendRequest) => {
+    await writeBatch(db).delete(doc(db, 'friendRequests', request.id)).commit();
   };
 
-  const addMessage = (chatId: string, content: string) => {
-    const newMsg: Message = {
-      id: Date.now(),
-      sender: 'Self',
-      content: content.trim(),
-      timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
-      self: true,
-      read: false, // Sent messages are initially unread by the other party
-    };
-
-    const newChats = { ...chats };
-    if (!newChats[chatId]) {
-      newChats[chatId] = { id: chatId, messages: [] };
-    }
-    newChats[chatId].messages.push(newMsg);
-
-    setChats(newChats);
-    setMockData('mockChats', newChats);
+  const addMessage = async (friendId: string, content: string) => {
+    if (!user) throw new Error("Not authenticated");
+    const chatId = [user.uid, friendId].sort().join('_');
+    
+    await addDoc(collection(db, 'chats', chatId, 'messages'), {
+        senderId: user.uid,
+        content: content.trim(),
+        timestamp: serverTimestamp(),
+        read: false
+    });
   };
   
-  const markChatAsRead = (chatId: string) => {
-    const newChats = { ...chats };
-    if (newChats[chatId]) {
-      newChats[chatId].messages = newChats[chatId].messages.map(msg => 
-        !msg.self ? { ...msg, read: true } : msg
-      );
-      setChats(newChats);
-      setMockData('mockChats', newChats);
-
-      // Also mark the other person's sent messages as read by us
-      // This is a mock for showing double ticks
-      setTimeout(() => {
-        const finalChats = { ...newChats };
-        if (finalChats[chatId]) {
-            finalChats[chatId].messages = finalChats[chatId].messages.map(msg =>
-               msg.self ? { ...msg, read: true } : msg
-            );
-            setChats(finalChats);
-            setMockData('mockChats', finalChats);
-        }
-      }, 1000); // Simulate delay
-    }
+  const markChatAsRead = async (friendId: string) => {
+    if (!user) throw new Error("Not authenticated");
+    const chatId = [user.uid, friendId].sort().join('_');
+    const messagesRef = collection(db, 'chats', chatId, 'messages');
+    const q = query(messagesRef, where('senderId', '==', friendId), where('read', '==', false));
+    
+    const unreadSnapshot = await getDocs(q);
+    const batch = writeBatch(db);
+    unreadSnapshot.docs.forEach(doc => {
+        batch.update(doc.ref, { read: true });
+    });
+    await batch.commit();
   };
-
 
   const value = {
     user,
@@ -363,6 +390,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     deleteAccount,
     addMessage,
     markChatAsRead,
+    sendFriendRequest,
   };
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

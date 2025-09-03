@@ -1,12 +1,14 @@
+
 'use client';
 
 import { useState } from 'react';
 import { Input } from './ui/input';
 import { Button } from './ui/button';
-import { Search, Loader2, UserPlus } from 'lucide-react';
+import { Search, Loader2, UserPlus, CheckCircle } from 'lucide-react';
 import { suggestContacts, SuggestContactsOutput } from '@/ai/flows/contact-suggestions';
 import { Avatar, AvatarFallback, AvatarImage } from './ui/avatar';
 import { useToast } from '@/hooks/use-toast';
+import { useAuth } from '@/hooks/useAuth';
 
 export function UserSearch() {
   const [query, setQuery] = useState('');
@@ -14,6 +16,8 @@ export function UserSearch() {
   const [loading, setLoading] = useState(false);
   const [searched, setSearched] = useState(false);
   const { toast } = useToast();
+  const { sendFriendRequest, user } = useAuth();
+  const [sentRequests, setSentRequests] = useState<Set<string>>(new Set());
 
   const handleSearch = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -23,7 +27,9 @@ export function UserSearch() {
     setSearched(true);
     try {
       const suggestions = await suggestContacts({ partialUsername: query });
-      setResults(suggestions);
+      // Filter out the current user from search results
+      const filteredSuggestions = suggestions.filter(u => u.id !== user?.uid);
+      setResults(filteredSuggestions);
     } catch (error) {
       console.error('Failed to fetch suggestions:', error);
       toast({
@@ -36,11 +42,22 @@ export function UserSearch() {
     }
   };
   
-  const handleAddFriend = (username: string) => {
-    toast({
+  const handleAddFriend = async (userId: string, username: string) => {
+    try {
+      await sendFriendRequest(userId);
+      toast({
         title: 'Friend Request Sent',
         description: `Your friend request to ${username} has been sent.`,
-    });
+      });
+      setSentRequests(prev => new Set(prev).add(userId));
+    } catch(error: any) {
+        console.error(error);
+        toast({
+            title: 'Could not send request',
+            description: error.message || 'An unexpected error occurred.',
+            variant: 'destructive'
+        });
+    }
   };
 
   return (
@@ -71,18 +88,32 @@ export function UserSearch() {
           </h4>
           {results.length > 0 ? (
             <ul className="divide-y divide-border rounded-md border">
-              {results.map((user) => (
-                <li key={user.id} className="flex items-center justify-between p-3">
+              {results.map((foundUser) => (
+                <li key={foundUser.id} className="flex items-center justify-between p-3">
                   <div className="flex items-center gap-3">
                     <Avatar>
-                      <AvatarImage src={user.profile_pic} alt={user.username} />
-                      <AvatarFallback>{user.username[0].toUpperCase()}</AvatarFallback>
+                      <AvatarImage src={foundUser.profile_pic} alt={foundUser.username} />
+                      <AvatarFallback>{foundUser.username[0].toUpperCase()}</AvatarFallback>
                     </Avatar>
-                    <span className="font-medium">{user.username}</span>
+                    <span className="font-medium">{foundUser.username}</span>
                   </div>
-                  <Button variant="ghost" size="sm" onClick={() => handleAddFriend(user.username)}>
-                    <UserPlus className="mr-2 h-4 w-4" />
-                    Add Friend
+                  <Button 
+                    variant="ghost" 
+                    size="sm" 
+                    onClick={() => handleAddFriend(foundUser.id, foundUser.username)}
+                    disabled={sentRequests.has(foundUser.id)}
+                  >
+                    {sentRequests.has(foundUser.id) ? (
+                        <>
+                            <CheckCircle className="mr-2 h-4 w-4" />
+                            Sent
+                        </>
+                    ) : (
+                        <>
+                            <UserPlus className="mr-2 h-4 w-4" />
+                            Add Friend
+                        </>
+                    )}
                   </Button>
                 </li>
               ))}

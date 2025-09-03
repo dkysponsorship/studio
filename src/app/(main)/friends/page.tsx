@@ -1,3 +1,4 @@
+
 'use client';
 
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
@@ -11,24 +12,41 @@ import { Check, X } from 'lucide-react';
 import Link from 'next/link';
 
 export default function FriendsPage() {
-  const { friends, requests, acceptFriendRequest, declineFriendRequest } = useAuth();
+  const { user, friends, requests, acceptFriendRequest, declineFriendRequest } = useAuth();
   const { toast } = useToast();
 
-  const handleAcceptRequest = (request: typeof requests[0]) => {
-    acceptFriendRequest(request);
-    toast({
-      title: 'Friend Request Accepted',
-      description: `You are now friends with ${request.name}.`,
-    });
+  const handleAcceptRequest = async (request: typeof requests[0]) => {
+    try {
+        await acceptFriendRequest(request);
+        toast({
+          title: 'Friend Request Accepted',
+          description: `You are now friends with ${request.name}.`,
+        });
+    } catch(error) {
+        console.error(error);
+        toast({
+            title: 'Error',
+            description: 'Could not accept friend request.',
+            variant: 'destructive'
+        });
+    }
   };
 
-  const handleDeclineRequest = (request: typeof requests[0]) => {
-    declineFriendRequest(request);
-    toast({
-      title: 'Friend Request Declined',
-      description: `You have declined the friend request from ${request.name}.`,
-      variant: 'destructive'
-    });
+  const handleDeclineRequest = async (request: typeof requests[0]) => {
+    try {
+        await declineFriendRequest(request);
+        toast({
+          title: 'Friend Request Declined',
+          description: `You have declined the friend request from ${request.name}.`,
+        });
+    } catch(error) {
+        console.error(error);
+        toast({
+            title: 'Error',
+            description: 'Could not decline friend request.',
+            variant: 'destructive'
+        });
+    }
   };
 
   return (
@@ -50,7 +68,7 @@ export default function FriendsPage() {
 
         <Tabs defaultValue="all-friends" className="w-full">
           <TabsList className="grid w-full grid-cols-2">
-            <TabsTrigger value="all-friends">All Friends</TabsTrigger>
+            <TabsTrigger value="all-friends">All Friends ({friends.length})</TabsTrigger>
             <TabsTrigger value="friend-requests">
               Friend Requests
               {requests.length > 0 && (
@@ -77,7 +95,7 @@ export default function FriendsPage() {
                     </div>
                   ))
                 ) : (
-                  <p className="text-muted-foreground col-span-full text-center py-8">You have no friends yet.</p>
+                  <p className="text-muted-foreground col-span-full text-center py-8">You have no friends yet. Use the search above to find some!</p>
                 )}
               </CardContent>
             </Card>
