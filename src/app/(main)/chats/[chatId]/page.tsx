@@ -13,7 +13,7 @@ import { useToast } from '@/hooks/use-toast';
 import { useAuth } from '@/hooks/useAuth';
 
 // Mock data for user info since it's not part of the Chat object itself
-const chatUsers = [
+const staticChatUsers = [
   { id: '1', name: 'Alice', avatar: 'https://picsum.photos/100/100?random=1' },
   { id: '2', name: 'Bob', avatar: 'https://picsum.photos/100/100?random=2' },
   { id: '3', name: 'Charlie', avatar: 'https://picsum.photos/100/100?random=3' },
@@ -24,7 +24,7 @@ const chatUsers = [
 export default function ChatPage({ params: { chatId } }: { params: { chatId: string } }) {
   const { chats, addMessage, markChatAsRead } = useAuth();
   
-  const chatInfo = chatUsers.find(c => c.id === chatId);
+  const chatInfo = staticChatUsers.find(c => c.id === chatId);
   const currentChat = chats[chatId];
   const messages = currentChat ? currentChat.messages : [];
 
@@ -34,7 +34,9 @@ export default function ChatPage({ params: { chatId } }: { params: { chatId: str
   
   useEffect(() => {
     // When the component mounts, mark the chat as read.
-    markChatAsRead(chatId);
+    if (chatId) {
+      markChatAsRead(chatId);
+    }
   }, [chatId, markChatAsRead]);
 
 
