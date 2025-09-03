@@ -5,7 +5,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { cn } from '@/lib/utils';
-import { ArrowLeft, Paperclip, SendHorizonal, Phone, Video } from 'lucide-react';
+import { ArrowLeft, Paperclip, SendHorizonal } from 'lucide-react';
 import Link from 'next/link';
 
 // Mock data, in a real app this would come from an API
@@ -52,12 +52,6 @@ export default function ChatPage({ params }: { params: { chatId: string } }) {
           </div>
         </div>
         <div className="flex items-center gap-2">
-            <Button variant="ghost" size="icon">
-                <Phone className="h-5 w-5" />
-            </Button>
-            <Button variant="ghost" size="icon">
-                <Video className="h-5 w-5" />
-            </Button>
         </div>
       </header>
       <ScrollArea className="flex-1 p-4 bg-muted/20">
