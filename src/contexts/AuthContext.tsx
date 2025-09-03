@@ -9,9 +9,8 @@ import {
   createUserWithEmailAndPassword, 
   signInWithEmailAndPassword, 
   signOut, 
-  GoogleAuthProvider, 
-  signInWithRedirect,
-  getRedirectResult,
+  GoogleAuthProvider,
+  signInWithPopup,
   deleteUser
 } from 'firebase/auth';
 import { doc, getDoc, setDoc, collection, getDocs, query, where } from 'firebase/firestore';
@@ -179,8 +178,6 @@ const initialChats: Record<string, Chat> = {
   }
 };
 
-const GOOGLE_SIGN_IN_PENDING_KEY = 'googleSignInPending';
-
 export const AuthProvider = ({ children }: { children: ReactNode }) => {
   const [user, setUser] = useState<UserProfile | null>(null);
   const [friends, setFriends] = useState<Friend[]>([]);
@@ -222,12 +219,6 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   };
 
   useEffect(() => {
-    // If we're coming back from a Google Sign-In redirect, we want to show a loading state
-    // until onAuthStateChanged finishes.
-    if (sessionStorage.getItem(GOOGLE_SIGN_IN_PENDING_KEY) === 'true') {
-        setLoading(true);
-    }
-
     const unsubscribe = onAuthStateChanged(auth, async (firebaseUser) => {
       if (firebaseUser) {
         await handleUserProfile(firebaseUser);
@@ -235,7 +226,6 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
         setUser(null);
       }
       setLoading(false);
-      sessionStorage.removeItem(GOOGLE_SIGN_IN_PENDING_KEY);
     });
 
     return () => unsubscribe();
@@ -253,9 +243,14 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
 
   const signInWithGoogle = async () => {
     const provider = new GoogleAuthProvider();
-    // Set a flag in session storage to indicate a redirect is about to happen.
-    sessionStorage.setItem(GOOGLE_SIGN_IN_PENDING_KEY, 'true');
-    await signInWithRedirect(auth, provider);
+    try {
+      await signInWithPopup(auth, provider);
+      // onAuthStateChanged will handle the user profile creation and state update
+    } catch (error) {
+      console.error("Google Sign-In Error:", error);
+      // You might want to display a toast message to the user here
+      throw error;
+    }
   };
 
   const logout = async () => {
