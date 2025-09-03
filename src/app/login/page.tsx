@@ -10,6 +10,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Logo } from '@/components/Logo';
 import { Separator } from '@/components/ui/separator';
+import { FirebaseError } from 'firebase/app';
 
 const GoogleIcon = (props: React.SVGProps<SVGSVGElement>) => (
     <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 48 48" {...props}>
@@ -38,8 +39,12 @@ export default function LoginPage() {
       await login(email, password);
       router.push('/home');
     } catch (err) {
-      setError('Failed to log in. Please check your credentials.');
       console.error(err);
+      if (err instanceof FirebaseError && err.code === 'auth/invalid-credential') {
+        setError('Invalid email or password. Please check your credentials or sign up.');
+      } else {
+        setError('Failed to log in. Please try again later.');
+      }
     } finally {
       setLoading(false);
     }
