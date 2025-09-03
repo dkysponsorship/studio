@@ -55,7 +55,7 @@ export default function ProfilePage() {
               <AvatarFallback className="text-4xl">{user?.username?.[0].toUpperCase()}</AvatarFallback>
             </Avatar>
             <div className="flex-1 space-y-2">
-              <div className="flex items-center gap-4">
+              <div className="flex items-center justify-between gap-4">
                 <h1 className="text-2xl font-light text-foreground">{user?.username}</h1>
                 <div className="flex items-center gap-2">
                    <Button variant="outline" size="sm" className="hidden md:inline-flex">Edit Profile</Button>
