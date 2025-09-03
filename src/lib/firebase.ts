@@ -8,7 +8,7 @@
 
 import { initializeApp } from "firebase/app";
 import { getAuth } from "firebase/auth";
-import { getFirestore } from "firebase/firestore";
+import { getFirestore, initializeFirestore, memoryLocalCache } from "firebase/firestore";
 import { getStorage } from "firebase/storage";
 // import { getMessaging } from "firebase/messaging";
 
@@ -25,8 +25,15 @@ const firebaseConfig = {
 // Initialize Firebase
 const app = initializeApp(firebaseConfig);
 
+// Initialize Firestore with offline persistence
+// Using memoryLocalCache to avoid persistence issues in shared development environments.
+// For production, you might consider persistentLocalCache.
+const db = initializeFirestore(app, {
+    localCache: memoryLocalCache(),
+});
+
 // Export Firebase services
 export const auth = getAuth(app);
-export const db = getFirestore(app);
+export { db };
 export const storage = getStorage(app);
 // export const messaging = getMessaging(app);
