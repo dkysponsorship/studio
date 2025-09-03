@@ -1,3 +1,4 @@
+
 'use client';
 
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
@@ -26,7 +27,7 @@ export default function ChatsLayout({
   return (
     <div className="flex h-full bg-background text-foreground">
       <aside className={cn(
-        "w-full md:w-1/3 lg:w-1/4 flex-col border-r border-border",
+        "w-full md:w-1/3 lg:w-1/4 flex-col border-r border-border h-full",
         isChatPage ? 'hidden md:flex' : 'flex'
       )}>
         <header className="p-4 border-b border-border">
@@ -63,7 +64,7 @@ export default function ChatsLayout({
           </div>
         </ScrollArea>
       </aside>
-      <main className="flex flex-col flex-1">{children}</main>
+      <main className="flex-1 flex flex-col">{children}</main>
     </div>
   );
 }
