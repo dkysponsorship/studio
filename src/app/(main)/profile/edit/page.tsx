@@ -1,7 +1,7 @@
 
 'use client';
 
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect } from 'react';
 import { useAuth } from '@/hooks/useAuth';
 import { useRouter } from 'next/navigation';
 import { Button } from '@/components/ui/button';
@@ -9,24 +9,20 @@ import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle }
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
-import { Pen, ArrowLeft, Loader2 } from 'lucide-react';
+import { ArrowLeft, Loader2 } from 'lucide-react';
 import Link from 'next/link';
 import { useToast } from '@/hooks/use-toast';
-import Image from 'next/image';
 
 export default function EditProfilePage() {
-  const { user, updateUserProfile, updateUserProfilePicture } = useAuth();
+  const { user, updateUserProfile } = useAuth();
   const router = useRouter();
   const { toast } = useToast();
 
   const [username, setUsername] = useState('');
   const [status, setStatus] = useState('');
   const [loading, setLoading] = useState(false);
-  const [uploading, setUploading] = useState(false);
   const [error, setError] = useState('');
   const [profilePic, setProfilePic] = useState<string | undefined>(undefined);
-
-  const fileInputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     if (user) {
@@ -61,34 +57,6 @@ export default function EditProfilePage() {
     }
   };
 
-  const handleAvatarClick = () => {
-    fileInputRef.current?.click();
-  };
-
-  const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (file) {
-      setUploading(true);
-      try {
-        const newImageUrl = await updateUserProfilePicture(file);
-        setProfilePic(newImageUrl);
-        toast({
-          title: 'Profile Picture Updated',
-          description: 'Your new photo has been saved.',
-        });
-      } catch (err) {
-        console.error(err);
-        toast({
-          title: 'Upload Failed',
-          description: 'Could not upload the new profile picture.',
-          variant: 'destructive',
-        });
-      } finally {
-        setUploading(false);
-      }
-    }
-  };
-  
   if (!user) {
     return (
         <div className="flex h-screen w-full items-center justify-center bg-background">
@@ -115,21 +83,10 @@ export default function EditProfilePage() {
             <CardContent className="space-y-6">
                 <div className="flex justify-center">
                     <div className="relative">
-                        <input
-                            type="file"
-                            accept="image/*"
-                            ref={fileInputRef}
-                            onChange={handleFileChange}
-                            className="hidden"
-                            disabled={uploading}
-                        />
                         <Avatar className="h-28 w-28 border-4 border-muted">
                             {profilePic && <AvatarImage src={profilePic} alt="Profile picture" />}
                             <AvatarFallback className="text-4xl">{username ? username[0].toUpperCase() : '?'}</AvatarFallback>
                         </Avatar>
-                        <Button type="button" size="icon" className="absolute bottom-0 right-0 rounded-full" onClick={handleAvatarClick} disabled={uploading}>
-                            {uploading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Pen className="h-4 w-4" />}
-                        </Button>
                     </div>
                 </div>
                 <div className="space-y-2 px-4 md:px-8">
@@ -156,7 +113,7 @@ export default function EditProfilePage() {
                 {error && <p className="text-sm text-center text-destructive">{error}</p>}
             </CardContent>
             <CardFooter className="px-4 md:px-8">
-                <Button type="submit" className="w-full" disabled={loading || uploading}>
+                <Button type="submit" className="w-full" disabled={loading}>
                 {loading ? (
                     <>
                         <Loader2 className="mr-2 h-4 w-4 animate-spin" />

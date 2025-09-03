@@ -11,8 +11,7 @@ import {
   deleteUser,
 } from 'firebase/auth';
 import { doc, getDoc, setDoc, collection, query, where, getDocs, writeBatch, serverTimestamp, onSnapshot, orderBy, limit, addDoc, arrayUnion, arrayRemove, updateDoc, deleteDoc } from 'firebase/firestore';
-import { auth, db, getStorageInstance } from '@/lib/firebase';
-import { ref, uploadBytes, getDownloadURL } from "firebase/storage";
+import { auth, db } from '@/lib/firebase';
 
 
 // Our custom user profile stored in Firestore
@@ -83,7 +82,6 @@ interface AuthContextType {
   signup: (email: string, pass: string) => Promise<void>;
   logout: () => Promise<void>;
   updateUserProfile: (profileData: Partial<UserProfile>) => Promise<void>;
-  updateUserProfilePicture: (file: File) => Promise<string>;
   acceptFriendRequest: (request: FriendRequest) => Promise<void>;
   declineFriendRequest: (request: FriendRequest) => Promise<void>;
   addPost: (postData: { caption: string; image: string; dataAiHint: string }) => Promise<void>;
@@ -334,26 +332,6 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     const userRef = doc(db, "users", user.uid);
     await updateDoc(userRef, profileData);
   };
-
-  const updateUserProfilePicture = async (file: File): Promise<string> => {
-    if (!user) throw new Error("User not authenticated");
-    const storage = getStorageInstance();
-    const storageRef = ref(storage, `profile_pictures/${user.uid}`);
-    
-    // Upload file
-    await uploadBytes(storageRef, file);
-    
-    // Get download URL
-    const downloadURL = await getDownloadURL(storageRef);
-    
-    // Update user profile in Firestore
-    const userRef = doc(db, "users", user.uid);
-    await updateDoc(userRef, { profile_pic: downloadURL });
-
-    setUser(prevUser => prevUser ? { ...prevUser, profile_pic: downloadURL } : null);
-
-    return downloadURL;
-  };
   
   const addPost = async (postData: { caption: string; image: string; dataAiHint: string }) => {
     if (!user) throw new Error("User not authenticated");
@@ -471,7 +449,6 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     signup,
     logout,
     updateUserProfile,
-    updateUserProfilePicture,
     acceptFriendRequest,
     declineFriendRequest,
     addPost,

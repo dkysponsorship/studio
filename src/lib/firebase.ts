@@ -9,7 +9,6 @@
 import { initializeApp, getApps, getApp, FirebaseApp } from "firebase/app";
 import { getAuth } from "firebase/auth";
 import { getFirestore, Firestore } from "firebase/firestore";
-import { getStorage, FirebaseStorage } from "firebase/storage";
 // import { getMessaging } from "firebase/messaging";
 
 const firebaseConfig = {
@@ -31,12 +30,3 @@ const db: Firestore = getFirestore(app);
 // Export Firebase services
 export const auth = getAuth(app);
 export { db };
-
-// Lazily initialize storage to avoid loading it on the server
-let storageInstance: FirebaseStorage | null = null;
-export const getStorageInstance = () => {
-    if (!storageInstance) {
-        storageInstance = getStorage(app);
-    }
-    return storageInstance;
-};
