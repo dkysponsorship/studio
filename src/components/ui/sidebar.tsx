@@ -199,7 +199,7 @@ const Sidebar = React.forwardRef<
           data-sidebar="sidebar"
           data-mobile="true"
         >
-          <div className="flex h-full w-full flex-col items-center justify-center">{children}</div>
+          <div className="flex h-full w-full flex-row items-center justify-around">{children}</div>
         </div>
       )
     }
@@ -397,8 +397,7 @@ const SidebarContent = React.forwardRef<
       data-sidebar="content"
       className={cn(
         "flex min-h-0 flex-1 flex-col gap-2 overflow-auto group-data-[collapsible=icon]:overflow-hidden",
-        "md:flex-col",
-        "flex-row",
+        "flex-row md:flex-col",
         className
       )}
       {...props}
