@@ -27,8 +27,8 @@ const messages = [
 ];
 
 
-export default function ChatPage({ params }: { params: { chatId: string } }) {
-  const chat = chats.find(c => c.id.toString() === params.chatId);
+export default function ChatPage({ params: { chatId } }: { params: { chatId: string } }) {
+  const chat = chats.find(c => c.id.toString() === chatId);
 
   if (!chat) {
     return <div className="flex-1 flex items-center justify-center">Chat not found.</div>;
