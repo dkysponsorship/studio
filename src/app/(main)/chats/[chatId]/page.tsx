@@ -62,6 +62,15 @@ export default function ChatPage() {
     }
   };
 
+  const formatTimestamp = (timestamp: any) => {
+    if (!timestamp) return 'now';
+    if (typeof timestamp === 'string') return timestamp;
+    if (timestamp.toDate && typeof timestamp.toDate === 'function') {
+      return timestamp.toDate().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+    }
+    return '...';
+  };
+
   return (
     <div className="flex flex-col flex-1 bg-background h-full">
       <header className="flex items-center justify-between p-3 border-b shrink-0">
@@ -88,7 +97,7 @@ export default function ChatPage() {
                   <div key={message.id} className={cn("flex w-max max-w-[75%] flex-col gap-1 rounded-2xl px-3 py-2 text-sm", message.self ? "ml-auto bg-primary text-primary-foreground instagram-gradient" : "bg-muted")}>
                       <p>{message.content}</p>
                       <div className={cn("flex items-center gap-2 self-end text-[10px]", message.self ? "text-primary-foreground/80" : "text-muted-foreground")}>
-                        <span>{message.timestamp}</span>
+                        <span>{formatTimestamp(message.timestamp)}</span>
                         {message.self && (
                            message.read ? <CheckCheck className="h-4 w-4" /> : <Check className="h-4 w-4" />
                         )}
