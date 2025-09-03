@@ -8,7 +8,7 @@
 
 import { initializeApp } from "firebase/app";
 import { getAuth } from "firebase/auth";
-import { getFirestore, initializeFirestore, memoryLocalCache, enableIndexedDbPersistence } from "firebase/firestore";
+import { getFirestore, initializeFirestore, memoryLocalCache } from "firebase/firestore";
 import { getStorage } from "firebase/storage";
 // import { getMessaging } from "firebase/messaging";
 
@@ -25,23 +25,16 @@ const firebaseConfig = {
 // Initialize Firebase
 const app = initializeApp(firebaseConfig);
 
-// Initialize Firestore with offline persistence
-const db = getFirestore(app);
+// Initialize Firestore with memory cache for offline support
+// This helps prevent "client is offline" errors by caching data in memory.
+let db: any;
 try {
-  enableIndexedDbPersistence(db)
-    .catch((err) => {
-      if (err.code == 'failed-precondition') {
-        // Multiple tabs open, persistence can only be enabled
-        // in one tab at a time.
-        console.warn('Firestore persistence failed: multiple tabs open.');
-      } else if (err.code == 'unimplemented') {
-        // The current browser does not support all of the
-        // features required to enable persistence
-        console.warn('Firestore persistence not available in this browser.');
-      }
+    db = initializeFirestore(app, {
+        localCache: memoryLocalCache()
     });
-} catch (error) {
-    console.error("Firebase persistence error", error);
+} catch (e) {
+    console.error("Error initializing Firestore with memory cache, falling back.", e);
+    db = getFirestore(app);
 }
 
 
