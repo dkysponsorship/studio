@@ -63,7 +63,7 @@ export default function ChatsLayout({
           </div>
         </ScrollArea>
       </aside>
-      {children}
+      <div className="flex-1 flex flex-col">{children}</div>
     </div>
   );
 }
