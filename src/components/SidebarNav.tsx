@@ -1,0 +1,97 @@
+'use client';
+
+import { usePathname, useRouter } from 'next/navigation';
+import { Home, MessageSquare, Users, Group, LogOut, Settings, Moon, Sun } from 'lucide-react';
+import { useTheme } from 'next-themes';
+import { useAuth } from '@/hooks/useAuth';
+import {
+  SidebarHeader,
+  SidebarContent,
+  SidebarFooter,
+  SidebarMenu,
+  SidebarMenuItem,
+  SidebarMenuButton,
+  SidebarSeparator,
+} from '@/components/ui/sidebar';
+import { Logo } from '@/components/Logo';
+import { Avatar, AvatarFallback, AvatarImage } from './ui/avatar';
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from './ui/dropdown-menu';
+import { Button } from './ui/button';
+
+const navItems = [
+  { href: '/home', icon: Home, label: 'Home' },
+  { href: '/chats', icon: MessageSquare, label: 'Chats' },
+  { href: '/friends', icon: Users, label: 'Friends' },
+  { href: '/groups', icon: Group, label: 'Groups' },
+];
+
+export function SidebarNav() {
+  const pathname = usePathname();
+  const { user, logout } = useAuth();
+  const router = useRouter();
+  const { theme, setTheme } = useTheme();
+
+  const handleLogout = async () => {
+    await logout();
+    router.push('/login');
+  };
+
+  return (
+    <>
+      <SidebarHeader className="p-4">
+        <Logo />
+      </SidebarHeader>
+      <SidebarContent>
+        <SidebarMenu>
+          {navItems.map((item) => (
+            <SidebarMenuItem key={item.href}>
+              <SidebarMenuButton
+                asChild
+                isActive={pathname.startsWith(item.href)}
+                tooltip={{ children: item.label }}
+              >
+                <a href={item.href}>
+                  <item.icon />
+                  <span>{item.label}</span>
+                </a>
+              </SidebarMenuButton>
+            </SidebarMenuItem>
+          ))}
+        </SidebarMenu>
+      </SidebarContent>
+      <SidebarSeparator />
+      <SidebarFooter className="p-3">
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <Button variant="ghost" className="h-auto w-full justify-start p-2">
+              <div className="flex items-center gap-3">
+                <Avatar className="h-10 w-10">
+                  <AvatarImage src={user?.profile_pic} alt={user?.username} />
+                  <AvatarFallback>{user?.username?.[0].toUpperCase()}</AvatarFallback>
+                </Avatar>
+                <div className="text-left group-data-[collapsible=icon]:hidden">
+                  <p className="font-semibold">{user?.username}</p>
+                  <p className="text-xs text-muted-foreground">{user?.status || "Online"}</p>
+                </div>
+              </div>
+            </Button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent side="right" align="start" className="w-56">
+             <DropdownMenuItem onClick={() => router.push('/home')}>
+                <Settings className="mr-2 h-4 w-4" />
+                <span>Profile Settings</span>
+            </DropdownMenuItem>
+            <DropdownMenuItem onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}>
+              {theme === 'dark' ? <Sun className="mr-2 h-4 w-4" /> : <Moon className="mr-2 h-4 w-4" />}
+              <span>Toggle Theme</span>
+            </DropdownMenuItem>
+            <DropdownMenuItem onClick={handleLogout} className="text-destructive focus:bg-destructive/10 focus:text-destructive">
+              <LogOut className="mr-2 h-4 w-4" />
+              <span>Log out</span>
+            </DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
+      </SidebarFooter>
+    </>
+  );
+}
