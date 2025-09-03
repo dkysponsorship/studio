@@ -1,6 +1,7 @@
 
 'use client';
 
+import { useState } from 'react';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -8,6 +9,7 @@ import { ScrollArea } from '@/components/ui/scroll-area';
 import { cn } from '@/lib/utils';
 import { ArrowLeft, Paperclip, SendHorizonal } from 'lucide-react';
 import Link from 'next/link';
+import {use} from 'react';
 
 // Mock data, in a real app this would come from an API
 const chats = [
@@ -17,7 +19,7 @@ const chats = [
   { id: 4, name: 'Diana', avatar: 'https://picsum.photos/100/100?random=4' },
 ];
 
-const messages = [
+const initialMessages = [
     { id: 1, sender: 'Alice', content: 'Hey, how are you?', timestamp: '10:30 AM', self: false },
     { id: 2, sender: 'Self', content: 'I am good, thanks for asking! How about you?', timestamp: '10:31 AM', self: true },
     { id: 3, sender: 'Alice', content: 'Doing great! Just working on the new project.', timestamp: '10:32 AM', self: false },
@@ -29,10 +31,28 @@ const messages = [
 
 export default function ChatPage({ params: { chatId } }: { params: { chatId: string } }) {
   const chat = chats.find(c => c.id.toString() === chatId);
+  const [messages, setMessages] = useState(initialMessages);
+  const [newMessage, setNewMessage] = useState('');
 
   if (!chat) {
     return <div className="flex-1 flex items-center justify-center">Chat not found.</div>;
   }
+
+  const handleSendMessage = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (newMessage.trim() === '') return;
+
+    const newMsg = {
+        id: messages.length + 1,
+        sender: 'Self',
+        content: newMessage.trim(),
+        timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+        self: true,
+    };
+
+    setMessages([...messages, newMsg]);
+    setNewMessage('');
+  };
   
   return (
     <div className="flex flex-col flex-1 bg-background h-full">
@@ -67,17 +87,22 @@ export default function ChatPage({ params: { chatId } }: { params: { chatId: str
         </ScrollArea>
       </div>
       <footer className="p-3 border-t shrink-0 bg-background">
-        <div className="relative">
-          <Input placeholder="Type a message..." className="pr-24" />
+        <form onSubmit={handleSendMessage} className="relative">
+          <Input 
+            placeholder="Type a message..." 
+            className="pr-24"
+            value={newMessage}
+            onChange={(e) => setNewMessage(e.target.value)}
+          />
           <div className="absolute right-2 top-1/2 -translate-y-1/2 flex items-center">
-            <Button variant="ghost" size="icon">
+            <Button variant="ghost" size="icon" type="button">
               <Paperclip className="h-5 w-5" />
             </Button>
-            <Button variant="ghost" size="icon">
+            <Button variant="ghost" size="icon" type="submit">
               <SendHorizonal className="h-5 w-5" />
             </Button>
           </div>
-        </div>
+        </form>
       </footer>
     </div>
   );
