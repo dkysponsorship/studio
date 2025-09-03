@@ -49,6 +49,7 @@ interface AuthContextType {
   posts: Post[];
   login: (email: string, pass: string) => Promise<void>;
   signup: (email: string, pass: string) => Promise<void>;
+  signInWithGoogle: () => Promise<void>;
   logout: () => Promise<void>;
   updateUserProfile: (profileData: Partial<UserProfile>) => Promise<void>;
   acceptFriendRequest: (request: FriendRequest) => void;
@@ -153,6 +154,24 @@ const mockSignup = async (email: string, pass: string): Promise<UserProfile> => 
   return user;
 };
 
+const mockSignInWithGoogle = async (): Promise<UserProfile> => {
+  console.log('Mock Google Sign In');
+  await new Promise(res => setTimeout(res, 500));
+  const user: UserProfile = {
+    uid: MOCK_USER_ID,
+    email: 'google.user@example.com',
+    username: 'GoogleUser',
+    status: 'Ready to chat!',
+    profile_pic: 'https://picsum.photos/100/100?random=99',
+  };
+  setMockData('mockUser', user);
+  if (!sessionStorage.getItem('mockFriends')) setMockData('mockFriends', initialFriends);
+  if (!sessionStorage.getItem('mockRequests')) setMockData('mockRequests', initialRequests);
+  if (!sessionStorage.getItem('mockPosts')) setMockData('mockPosts', initialPosts);
+  return user;
+};
+
+
 const mockLogout = async () => {
   console.log('Mock logout');
   await new Promise(res => setTimeout(res, 300));
@@ -213,6 +232,14 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     setFriends([]);
     setRequests([]);
     setPosts([]);
+  };
+
+  const signInWithGoogle = async () => {
+    const googleUser = await mockSignInWithGoogle();
+    setUser(googleUser);
+    setFriends(getMockData<Friend[]>('mockFriends', initialFriends));
+    setRequests(getMockData<FriendRequest[]>('mockRequests', initialRequests));
+    setPosts(getMockData<Post[]>('mockPosts', initialPosts));
   };
 
   const logout = async () => {
@@ -283,6 +310,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     posts,
     login,
     signup,
+    signInWithGoogle,
     logout,
     updateUserProfile,
     acceptFriendRequest,
