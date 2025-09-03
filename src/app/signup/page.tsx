@@ -36,7 +36,7 @@ export default function SignupPage() {
       console.error(err);
       if (err instanceof FirebaseError) {
         if (err.code === 'auth/email-already-in-use') {
-          setError('This email address is already in use. Please log in.');
+          setError('This email address is already in use. Please log in or use a different email.');
         } else {
           setError(`Error: ${err.message}`);
         }
