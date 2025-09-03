@@ -49,14 +49,11 @@ export function SidebarNav() {
     router.push('/login');
   };
   
-  return (
-    <>
-      <SidebarHeader className="p-4">
-        <Logo />
-      </SidebarHeader>
+  if (isMobile) {
+    return (
       <SidebarContent>
         <SidebarMenu>
-          {(isMobile ? mobileNavItems : navItems).map((item) => (
+          {mobileNavItems.map((item) => (
             <SidebarMenuItem key={item.href}>
               <Link href={item.href} passHref>
                 <SidebarMenuButton
@@ -64,11 +61,40 @@ export function SidebarNav() {
                   isActive={pathname.startsWith(item.href)}
                   tooltip={{ children: item.label }}
                   variant="ghost"
-                  className="md:justify-start justify-center"
                 >
                   <div>
                     <item.icon />
-                    <span className="md:inline-block hidden text-xs">{item.label}</span>
+                    <span className="text-xs">{item.label}</span>
+                  </div>
+                </SidebarMenuButton>
+              </Link>
+            </SidebarMenuItem>
+          ))}
+        </SidebarMenu>
+      </SidebarContent>
+    );
+  }
+
+  return (
+    <>
+      <SidebarHeader className="p-4">
+        <Logo />
+      </SidebarHeader>
+      <SidebarContent>
+        <SidebarMenu>
+          {navItems.map((item) => (
+            <SidebarMenuItem key={item.href}>
+              <Link href={item.href} passHref>
+                <SidebarMenuButton
+                  asChild
+                  isActive={pathname.startsWith(item.href)}
+                  tooltip={{ children: item.label }}
+                  variant="ghost"
+                  className="justify-start"
+                >
+                  <div>
+                    <item.icon />
+                    <span>{item.label}</span>
                   </div>
                 </SidebarMenuButton>
               </Link>
