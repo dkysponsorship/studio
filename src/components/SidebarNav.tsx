@@ -3,7 +3,7 @@
 import { usePathname, useRouter } from 'next/navigation';
 import { Home, MessageSquare, Users, Group, LogOut, Settings, Moon, Sun, User, PlusSquare } from 'lucide-react';
 import { useTheme } from 'next-themes';
-import { useAuth } from '@/hooks/useAuth';
+import { useAuth } from '@/hooks/use-auth';
 import {
   SidebarHeader,
   SidebarContent,
