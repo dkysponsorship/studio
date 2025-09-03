@@ -1,13 +1,20 @@
 'use client';
 
 import React, { createContext, useState, useEffect, ReactNode } from 'react';
+import { 
+  getAuth, 
+  onAuthStateChanged, 
+  User as FirebaseUser, 
+  createUserWithEmailAndPassword, 
+  signInWithEmailAndPassword, 
+  signOut, 
+  GoogleAuthProvider, 
+  signInWithPopup,
+  deleteUser
+} from 'firebase/auth';
+import { doc, getDoc, setDoc } from 'firebase/firestore';
+import { auth, db } from '@/lib/firebase';
 
-// This is a placeholder for a real Firebase User object.
-// In a real app, you would import this from the `firebase/auth` package.
-interface FirebaseUser {
-  uid: string;
-  email: string | null;
-}
 
 // Our custom user profile stored in Firestore
 export interface UserProfile {
@@ -61,10 +68,7 @@ interface AuthContextType {
 
 export const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
-// MOCK AUTH FUNCTIONS
-// In a real app, these would interact with Firebase Auth and Firestore.
-const MOCK_USER_ID = 'mock-user-123';
-
+// MOCK DATA (to be replaced with Firestore interactions)
 const getMockData = <T>(key: string, defaultValue: T): T => {
   if (typeof window === 'undefined') return defaultValue;
   const dataJson = sessionStorage.getItem(key);
@@ -120,84 +124,6 @@ const initialPosts: Post[] = [
 ];
 
 
-const mockLogin = async (email: string, pass: string): Promise<UserProfile> => {
-  console.log('Mock login for:', email);
-  await new Promise(res => setTimeout(res, 500));
-  if (pass === 'error') throw new Error('Invalid password');
-  const user: UserProfile = {
-    uid: MOCK_USER_ID,
-    email,
-    username: 'DemoUser',
-    status: 'Ready to chat!',
-    profile_pic: 'https://picsum.photos/100/100?random=0',
-  };
-  setMockData('mockUser', user);
-  // Also set initial data on login if not present
-  if (!sessionStorage.getItem('mockFriends')) setMockData('mockFriends', initialFriends);
-  if (!sessionStorage.getItem('mockRequests')) setMockData('mockRequests', initialRequests);
-  if (!sessionStorage.getItem('mockPosts')) setMockData('mockPosts', initialPosts);
-  return user;
-};
-
-const mockSignup = async (email: string, pass: string): Promise<UserProfile> => {
-  console.log('Mock signup for:', email);
-  await new Promise(res => setTimeout(res, 500));
-  if (pass.length < 6) throw new Error('Password too short');
-  const user: UserProfile = {
-    uid: MOCK_USER_ID,
-    email,
-  };
-  setMockData('mockUser', user);
-  setMockData('mockFriends', []);
-  setMockData('mockRequests', []);
-  setMockData('mockPosts', []);
-  return user;
-};
-
-const mockSignInWithGoogle = async (): Promise<UserProfile> => {
-  console.log('Mock Google Sign In');
-  await new Promise(res => setTimeout(res, 500));
-  const user: UserProfile = {
-    uid: MOCK_USER_ID,
-    email: 'google.user@example.com',
-    username: 'GoogleUser',
-    status: 'Ready to chat!',
-    profile_pic: 'https://picsum.photos/100/100?random=99',
-  };
-  setMockData('mockUser', user);
-  if (!sessionStorage.getItem('mockFriends')) setMockData('mockFriends', initialFriends);
-  if (!sessionStorage.getItem('mockRequests')) setMockData('mockRequests', initialRequests);
-  if (!sessionStorage.getItem('mockPosts')) setMockData('mockPosts', initialPosts);
-  return user;
-};
-
-
-const mockLogout = async () => {
-  console.log('Mock logout');
-  await new Promise(res => setTimeout(res, 300));
-  sessionStorage.removeItem('mockUser');
-  sessionStorage.removeItem('mockFriends');
-  sessionStorage.removeItem('mockRequests');
-  sessionStorage.removeItem('mockPosts');
-};
-
-const mockDeleteAccount = async () => {
-    console.log('Mock account deletion');
-    await new Promise(res => setTimeout(res, 500));
-    // In a real app, you'd also delete from the backend.
-    mockLogout(); 
-};
-
-const mockUpdateProfile = async (data: Partial<UserProfile>) => {
-  console.log('Mock profile update with:', data);
-  await new Promise(res => setTimeout(res, 500));
-  const currentUser = getMockData<UserProfile | null>('mockUser', null);
-  if (currentUser) {
-    const updatedUser = { ...currentUser, ...data };
-    setMockData('mockUser', updatedUser);
-  }
-};
-
 export const AuthProvider = ({ children }: { children: ReactNode }) => {
   const [user, setUser] = useState<UserProfile | null>(null);
   const [friends, setFriends] = useState<Friend[]>([]);
@@ -206,60 +132,67 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    const checkAuthState = async () => {
-      await new Promise(res => setTimeout(res, 500)); // Simulate latency
-      setUser(getMockData<UserProfile | null>('mockUser', null));
-      setFriends(getMockData<Friend[]>('mockFriends', initialFriends));
-      setRequests(getMockData<FriendRequest[]>('mockRequests', initialRequests));
-      setPosts(getMockData<Post[]>('mockPosts', initialPosts));
+    const unsubscribe = onAuthStateChanged(auth, async (firebaseUser) => {
+      if (firebaseUser) {
+        // User is signed in, see if we have their profile in Firestore
+        const userRef = doc(db, "users", firebaseUser.uid);
+        const docSnap = await getDoc(userRef);
+        if (docSnap.exists()) {
+          setUser({ uid: firebaseUser.uid, ...docSnap.data() } as UserProfile);
+        } else {
+          // New user, create a basic profile
+          const newUserProfile: UserProfile = {
+            uid: firebaseUser.uid,
+            email: firebaseUser.email,
+            username: firebaseUser.displayName || firebaseUser.email?.split('@')[0] || 'New User',
+            profile_pic: firebaseUser.photoURL || `https://picsum.photos/100/100?random=${Math.floor(Math.random() * 100)}`,
+            status: 'Welcome to ChirpChat!'
+          };
+          await setDoc(userRef, newUserProfile);
+          setUser(newUserProfile);
+        }
+        // Load mock data for now
+        setFriends(getMockData<Friend[]>('mockFriends', initialFriends));
+        setRequests(getMockData<FriendRequest[]>('mockRequests', initialRequests));
+        setPosts(getMockData<Post[]>('mockPosts', initialPosts));
+      } else {
+        // User is signed out
+        setUser(null);
+      }
       setLoading(false);
-    };
+    });
 
-    checkAuthState();
+    return () => unsubscribe();
   }, []);
 
   const login = async (email: string, pass: string) => {
-    const loggedInUser = await mockLogin(email, pass);
-    setUser(loggedInUser);
-    setFriends(getMockData<Friend[]>('mockFriends', initialFriends));
-    setRequests(getMockData<FriendRequest[]>('mockRequests', initialRequests));
-    setPosts(getMockData<Post[]>('mockPosts', initialPosts));
+    await signInWithEmailAndPassword(auth, email, pass);
   };
 
   const signup = async (email: string, pass: string) => {
-    const signedUpUser = await mockSignup(email, pass);
-    setUser(signedUpUser);
-    setFriends([]);
-    setRequests([]);
-    setPosts([]);
+    await createUserWithEmailAndPassword(auth, email, pass);
   };
 
   const signInWithGoogle = async () => {
-    const googleUser = await mockSignInWithGoogle();
-    setUser(googleUser);
-    setFriends(getMockData<Friend[]>('mockFriends', initialFriends));
-    setRequests(getMockData<FriendRequest[]>('mockRequests', initialRequests));
-    setPosts(getMockData<Post[]>('mockPosts', initialPosts));
+    const provider = new GoogleAuthProvider();
+    await signInWithPopup(auth, provider);
   };
 
   const logout = async () => {
-    await mockLogout();
-    setUser(null);
-    setFriends([]);
-    setRequests([]);
-    setPosts([]);
+    await signOut(auth);
   };
   
   const deleteAccount = async () => {
-      await mockDeleteAccount();
-      setUser(null);
-      setFriends([]);
-      setRequests([]);
-      setPosts([]);
+    const currentUser = auth.currentUser;
+    if (currentUser) {
+        await deleteUser(currentUser);
+    }
   };
   
   const updateUserProfile = async (profileData: Partial<UserProfile>) => {
-    await mockUpdateProfile(profileData);
+    if (!user) throw new Error("User not authenticated");
+    const userRef = doc(db, "users", user.uid);
+    await setDoc(userRef, profileData, { merge: true });
     setUser(prevUser => prevUser ? {...prevUser, ...profileData} : null);
   };
   
