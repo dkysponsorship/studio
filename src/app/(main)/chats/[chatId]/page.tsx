@@ -1,7 +1,7 @@
 
 'use client';
 
-import { useState, useRef, useEffect } from 'react';
+import { useState, useRef, useEffect, useCallback } from 'react';
 import { useParams } from 'next/navigation';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
@@ -27,13 +27,13 @@ export default function ChatPage() {
   const fileInputRef = useRef<HTMLInputElement>(null);
   const { toast } = useToast();
   
+  const stableMarkChatAsRead = useCallback(markChatAsRead, []);
+
   useEffect(() => {
-    // When the component mounts or chatId changes, mark the chat as read.
-    // This hook prevents the infinite re-render loop.
     if (chatId) {
-      markChatAsRead(chatId);
+      stableMarkChatAsRead(chatId);
     }
-  }, [chatId, markChatAsRead]);
+  }, [chatId, stableMarkChatAsRead]);
 
 
   if (!chatInfo) {

@@ -1,3 +1,4 @@
+
 'use client';
 
 import { usePathname, useRouter } from 'next/navigation';
@@ -57,18 +58,20 @@ export function SidebarNav() {
         <SidebarMenu>
           {(isMobile ? mobileNavItems : navItems).map((item) => (
             <SidebarMenuItem key={item.href}>
-              <SidebarMenuButton
-                asChild
-                isActive={pathname.startsWith(item.href)}
-                tooltip={{ children: item.label }}
-                variant="ghost"
-                className="md:justify-start justify-center"
-              >
-                <Link href={item.href}>
-                  <item.icon />
-                  <span className="md:inline-block hidden text-xs">{item.label}</span>
-                </Link>
-              </SidebarMenuButton>
+              <Link href={item.href} passHref>
+                <SidebarMenuButton
+                  asChild
+                  isActive={pathname.startsWith(item.href)}
+                  tooltip={{ children: item.label }}
+                  variant="ghost"
+                  className="md:justify-start justify-center"
+                >
+                  <>
+                    <item.icon />
+                    <span className="md:inline-block hidden text-xs">{item.label}</span>
+                  </>
+                </SidebarMenuButton>
+              </Link>
             </SidebarMenuItem>
           ))}
         </SidebarMenu>
