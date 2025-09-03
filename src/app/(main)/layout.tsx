@@ -16,13 +16,14 @@ export default function MainLayout({
   const router = useRouter();
 
   useEffect(() => {
-    // If the auth state is not loading and there's no user, redirect to login.
+    // This effect now only handles the case where a user logs out.
+    // The initial auth check is handled by the root page.tsx.
     if (!loading && !user) {
       router.replace('/login');
     }
   }, [user, loading, router]);
 
-  // While loading or if there's no user (and the redirect is in progress), 
+  // While loading or if there's no user (and the redirect is in progress),
   // show a loading spinner.
   if (loading || !user) {
     return (

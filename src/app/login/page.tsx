@@ -1,7 +1,7 @@
 
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useAuth } from '@/hooks/useAuth';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
@@ -18,8 +18,16 @@ export default function LoginPage() {
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
-  const { login } = useAuth();
+  const { user, login } = useAuth();
   const router = useRouter();
+
+  // Redirect if user is already logged in
+  useEffect(() => {
+    if (user) {
+      router.replace('/home');
+    }
+  }, [user, router]);
+
 
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -33,13 +41,19 @@ export default function LoginPage() {
       if (err instanceof FirebaseError) {
         switch (err.code) {
           case 'auth/invalid-credential':
-            setError('Invalid email or password. Please try again or sign up.');
+             setError('Invalid email or password. Please try again or sign up.');
+            break;
+          case 'auth/user-not-found':
+            setError('No account found with this email. Please sign up.');
+            break;
+          case 'auth/wrong-password':
+            setError('Incorrect password. Please try again.');
             break;
           case 'auth/network-request-failed':
             setError('Network error. Please check your internet connection and try again.');
             break;
           default:
-            setError(`Error: ${err.message}`);
+            setError(`An unexpected error occurred. Please try again.`);
             break;
         }
       } else {
@@ -49,6 +63,14 @@ export default function LoginPage() {
       setLoading(false);
     }
   };
+
+  if (user) {
+     return (
+      <div className="flex h-screen w-full items-center justify-center bg-background">
+        <div className="h-10 w-10 animate-spin rounded-full border-4 border-primary border-t-transparent"></div>
+      </div>
+    );
+  }
 
   return (
     <div className="flex min-h-screen items-center justify-center bg-muted/40 p-4">

@@ -14,7 +14,7 @@ import { useToast } from '@/hooks/use-toast';
 
 export default function WelcomePage() {
   const [username, setUsername] = useState('');
-  const [status, setStatus] = useState('');
+  const [status, setStatus] = useState("Welcome to ChirpChat!");
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
   const [profilePic, setProfilePic] = useState<string | undefined>(undefined);
@@ -25,10 +25,15 @@ export default function WelcomePage() {
 
   useEffect(() => {
     if (user) {
-      setUsername(user.username || '');
-      setProfilePic(user.profile_pic);
+      if (user.status) {
+        // If profile is already set up, redirect away
+        router.replace('/home');
+      } else {
+        setUsername(user.username || '');
+        setProfilePic(user.profile_pic);
+      }
     }
-  }, [user]);
+  }, [user, router]);
 
   const handleProfileSetup = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -53,8 +58,8 @@ export default function WelcomePage() {
     }
   };
 
-  if (!user) {
-    // This can happen on a page refresh if auth state is not yet loaded
+  // While we wait for the user object to load and check status
+  if (!user || user.status) {
     return (
         <div className="flex h-screen w-full items-center justify-center bg-background">
             <div className="h-10 w-10 animate-spin rounded-full border-4 border-primary border-t-transparent"></div>
