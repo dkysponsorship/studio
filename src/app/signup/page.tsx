@@ -48,7 +48,7 @@ export default function SignupPage() {
     setError('');
     try {
       await signInWithGoogle();
-      router.push('/home'); // Go to home directly, skip welcome setup for google users for now
+      router.push('/welcome');
     } catch (err) {
        setError('Failed to sign in with Google. Please try again.');
        console.error(err);
