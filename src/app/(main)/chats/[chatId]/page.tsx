@@ -1,7 +1,7 @@
 
 'use client';
 
-import { useState, useRef, useEffect, use } from 'react';
+import { useState, useRef, useEffect } from 'react';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -12,7 +12,7 @@ import Link from 'next/link';
 import { useToast } from '@/hooks/use-toast';
 import { useAuth } from '@/hooks/useAuth';
 
-// This is the mock data for user profiles, which we'll keep for now to get avatars and names.
+// Mock data for user profiles (names/avatars) to be cross-referenced with chat data
 const chatUsers = [
   { id: '1', name: 'Alice', avatar: 'https://picsum.photos/100/100?random=1' },
   { id: '2', name: 'Bob', avatar: 'https://picsum.photos/100/100?random=2' },
@@ -21,8 +21,7 @@ const chatUsers = [
 ];
 
 
-export default function ChatPage({ params }: { params: { chatId: string } }) {
-  const { chatId } = use(Promise.resolve(params));
+export default function ChatPage({ params: { chatId } }: { params: { chatId: string } }) {
   const { chats, addMessage, markChatAsRead } = useAuth();
   
   const chatInfo = chatUsers.find(c => c.id === chatId);
@@ -90,7 +89,7 @@ export default function ChatPage({ params }: { params: { chatId: string } }) {
           <div className="space-y-4">
               {messages.map(message => (
                   <div key={message.id} className={cn("flex w-max max-w-[75%] flex-col gap-2 rounded-lg px-3 py-2 text-sm", message.self ? "ml-auto bg-primary text-primary-foreground" : "bg-muted")}>
-                      {!message.self && <p className="font-bold">{message.sender}</p>}
+                      {!message.self && <p className="font-bold">{chatInfo.name}</p>}
                       <p>{message.content}</p>
                       <div className={cn("flex items-center gap-2 self-end", message.self ? "text-primary-foreground/80" : "text-muted-foreground")}>
                         <span className="text-xs">{message.timestamp}</span>
