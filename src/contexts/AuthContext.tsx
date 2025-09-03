@@ -253,5 +253,5 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     deleteAccount,
   };
 
-  return <AuthContext.Provider value={value}>{!loading && children}</AuthContext.Provider>;
+  return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 };
