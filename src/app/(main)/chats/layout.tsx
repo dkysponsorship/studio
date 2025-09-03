@@ -24,7 +24,7 @@ export default function ChatsLayout({
   const isChatPage = pathname.includes('/chats/') && pathname.length > '/chats/'.length;
 
   return (
-    <div className="flex h-screen bg-background text-foreground">
+    <div className="flex h-full bg-background text-foreground">
       <aside className={cn(
         "w-full md:w-1/3 lg:w-1/4 flex flex-col border-r border-border",
         isChatPage && 'hidden md:flex'
