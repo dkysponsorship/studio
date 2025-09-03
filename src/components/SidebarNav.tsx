@@ -1,7 +1,7 @@
 'use client';
 
 import { usePathname, useRouter } from 'next/navigation';
-import { Home, MessageSquare, Users, Group, LogOut, Settings, Moon, Sun } from 'lucide-react';
+import { Home, MessageSquare, Users, Group, LogOut, Settings, Moon, Sun, User } from 'lucide-react';
 import { useTheme } from 'next-themes';
 import { useAuth } from '@/hooks/useAuth';
 import {
@@ -38,7 +38,7 @@ export function SidebarNav() {
     router.push('/login');
   };
   
-  const mobileNavItems = [...navItems, { href: '/profile', icon: Settings, label: 'Profile' }];
+  const mobileNavItems = [...navItems, { href: '/home', icon: User, label: 'Profile' }];
 
   return (
     <>
@@ -58,7 +58,7 @@ export function SidebarNav() {
               >
                 <a href={item.href}>
                   <item.icon />
-                  <span className="md:inline-block hidden">{item.label}</span>
+                  <span className="md:inline-block hidden text-xs">{item.label}</span>
                 </a>
               </SidebarMenuButton>
             </SidebarMenuItem>

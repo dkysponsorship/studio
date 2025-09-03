@@ -199,7 +199,7 @@ const Sidebar = React.forwardRef<
           data-sidebar="sidebar"
           data-mobile="true"
         >
-          <div className="flex h-full w-full flex-col">{children}</div>
+          <div className="flex h-full w-full flex-col items-center justify-center">{children}</div>
         </div>
       )
     }
@@ -350,7 +350,7 @@ const SidebarHeader = React.forwardRef<
     <div
       ref={ref}
       data-sidebar="header"
-      className={cn("flex flex-col gap-2 p-2", "md:flex", "hidden", className)}
+      className={cn("hidden flex-col gap-2 p-2 md:flex", className)}
       {...props}
     />
   )
@@ -365,7 +365,7 @@ const SidebarFooter = React.forwardRef<
     <div
       ref={ref}
       data-sidebar="footer"
-      className={cn("flex flex-col gap-2 p-2", "md:flex", "hidden", className)}
+      className={cn("hidden flex-col gap-2 p-2 md:flex", className)}
       {...props}
     />
   )
@@ -380,7 +380,7 @@ const SidebarSeparator = React.forwardRef<
     <Separator
       ref={ref}
       data-sidebar="separator"
-      className={cn("mx-2 w-auto bg-sidebar-border", "md:block", "hidden", className)}
+      className={cn("mx-2 hidden w-auto bg-sidebar-border md:block", className)}
       {...props}
     />
   )
@@ -397,7 +397,7 @@ const SidebarContent = React.forwardRef<
       data-sidebar="content"
       className={cn(
         "flex min-h-0 flex-1 flex-col gap-2 overflow-auto group-data-[collapsible=icon]:overflow-hidden",
-        "md:flex", "md:flex-col",
+        "md:flex-col",
         "flex-row",
         className
       )}
@@ -499,7 +499,7 @@ const SidebarMenuItem = React.forwardRef<
   <li
     ref={ref}
     data-sidebar="menu-item"
-    className={cn("group/menu-item relative", "md:w-full", "w-auto", className)}
+    className={cn("group/menu-item relative", "md:w-full", "w-auto flex-1", className)}
     {...props}
   />
 ))
@@ -558,8 +558,8 @@ const SidebarMenuButton = React.forwardRef<
         data-active={isActive}
         className={cn(
           sidebarMenuButtonVariants({ variant, size }), 
-          "md:w-full w-auto md:justify-start justify-center",
-          "md:flex-row flex-col md:h-8 h-auto",
+          "h-full justify-center md:w-full w-auto md:justify-start",
+          "flex-col md:flex-row md:h-8",
           className
           )}
         {...props}
