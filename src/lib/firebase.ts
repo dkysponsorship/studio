@@ -6,9 +6,9 @@
 // 3. In your project settings, find "Your apps" and select the web app.
 // 4. Find and copy the Firebase configuration object.
 
-import { initializeApp } from "firebase/app";
+import { initializeApp, getApps, getApp } from "firebase/app";
 import { getAuth } from "firebase/auth";
-import { getFirestore, initializeFirestore, memoryLocalCache } from "firebase/firestore";
+import { getFirestore, initializeFirestore, memoryLocalCache, Firestore } from "firebase/firestore";
 import { getStorage } from "firebase/storage";
 // import { getMessaging } from "firebase/messaging";
 
@@ -23,20 +23,19 @@ const firebaseConfig = {
 };
 
 // Initialize Firebase
-const app = initializeApp(firebaseConfig);
+const app = !getApps().length ? initializeApp(firebaseConfig) : getApp();
 
-// Initialize Firestore with memory cache for offline support
-// This helps prevent "client is offline" errors by caching data in memory.
-let db: any;
+// Firestore instance
+let db: Firestore;
+
 try {
     db = initializeFirestore(app, {
         localCache: memoryLocalCache()
     });
 } catch (e) {
-    console.error("Error initializing Firestore with memory cache, falling back.", e);
+    console.error("Error initializing Firestore, falling back to getFirestore.", e);
     db = getFirestore(app);
 }
-
 
 // Export Firebase services
 export const auth = getAuth(app);
