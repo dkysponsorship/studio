@@ -71,7 +71,7 @@ export default function EditProfilePage() {
       setUploading(true);
       try {
         const newImageUrl = await updateUserProfilePicture(file);
-        setProfilePic(newImageUrl); // Optimistically update UI
+        setProfilePic(newImageUrl);
         toast({
           title: 'Profile Picture Updated',
           description: 'Your new photo has been saved.',
