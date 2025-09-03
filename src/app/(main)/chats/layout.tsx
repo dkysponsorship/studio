@@ -10,21 +10,23 @@ import { usePathname } from 'next/navigation';
 import { cn } from '@/lib/utils';
 import { useAuth } from '@/hooks/useAuth';
 
-const chatUsers = [
-  { id: 1, name: 'Alice', avatar: 'https://picsum.photos/100/100?random=1', dataAiHint: 'woman portrait' },
-  { id: 2, name: 'Bob', avatar: 'https://picsum.photos/100/100?random=2', dataAiHint: 'man portrait' },
-  { id: 3, name: 'Charlie', avatar: 'https://picsum.photos/100/100?random=3', dataAiHint: 'person smiling' },
-  { id: 4, name: 'Diana', avatar: 'https://picsum.photos/100/100?random=4', dataAiHint: 'woman happy' },
-];
-
 export default function ChatsLayout({
   children,
 }: {
   children: React.ReactNode;
 }) {
   const pathname = usePathname();
-  const { chats } = useAuth();
+  const { chats, friends } = useAuth(); // Use friends from auth context
   const isChatPage = pathname.includes('/chats/') && pathname.length > '/chats/'.length;
+  
+  // Combine friends and other potential chat partners if any
+  const chatUsers = [...friends]; 
+  
+  // Create a Set of chat IDs that exist to quickly check
+  const existingChatIds = new Set(Object.keys(chats));
+  
+  // We should also show friend requests as potential chats
+  // Let's assume for now we only show established friends
 
   return (
     <div className="flex h-full bg-background text-foreground">
@@ -42,9 +44,15 @@ export default function ChatsLayout({
         <ScrollArea className="flex-1">
           <div className="flex flex-col">
             {chatUsers.map((chatUser) => {
-              const chat = chats[chatUser.id.toString()];
+              const chatId = chatUser.id.toString();
+              const chat = chats[chatId];
               const lastMessage = chat?.messages[chat.messages.length - 1];
               const hasUnread = chat?.messages.some(m => !m.self && !m.read);
+
+              // Only show users who have an active chat
+              if (!existingChatIds.has(chatId)) {
+                return null;
+              }
 
               return (
               <Link
@@ -59,7 +67,7 @@ export default function ChatsLayout({
                   <AvatarImage src={chatUser.avatar} alt={chatUser.name} data-ai-hint={chatUser.dataAiHint} />
                   <AvatarFallback>{chatUser.name[0]}</AvatarFallback>
                 </Avatar>
-                <div className="flex-1">
+                <div className="flex-1 overflow-hidden">
                   <div className="flex justify-between">
                     <h3 className="font-semibold">{chatUser.name}</h3>
                     {lastMessage && <p className="text-xs text-muted-foreground">{lastMessage.timestamp}</p>}

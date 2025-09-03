@@ -2,6 +2,7 @@
 'use client';
 
 import { useState, useRef, useEffect } from 'react';
+import { useParams } from 'next/navigation';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -11,20 +12,18 @@ import { ArrowLeft, Paperclip, SendHorizonal, Check, CheckCheck } from 'lucide-r
 import Link from 'next/link';
 import { useToast } from '@/hooks/use-toast';
 import { useAuth } from '@/hooks/useAuth';
-
-// Mock data for user info since it's not part of the Chat object itself
-const staticChatUsers = [
-  { id: '1', name: 'Alice', avatar: 'https://picsum.photos/100/100?random=1' },
-  { id: '2', name: 'Bob', avatar: 'https://picsum.photos/100/100?random=2' },
-  { id: '3', name: 'Charlie', avatar: 'https://picsum.photos/100/100?random=3' },
-  { id: '4', name: 'Diana', avatar: 'https://picsum.photos/100/100?random=4' },
-];
+import { Friend } from '@/contexts/AuthContext';
 
 
-export default function ChatPage({ params: { chatId } }: { params: { chatId: string } }) {
-  const { chats, addMessage, markChatAsRead } = useAuth();
+export default function ChatPage() {
+  const params = useParams();
+  const chatId = params.chatId as string;
+
+  const { chats, addMessage, markChatAsRead, friends } = useAuth();
   
-  const chatInfo = staticChatUsers.find(c => c.id === chatId);
+  // Find the user info from the friends list
+  const chatInfo = friends.find(f => f.id.toString() === chatId);
+
   const currentChat = chats[chatId];
   const messages = currentChat ? currentChat.messages : [];
 
