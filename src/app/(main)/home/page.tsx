@@ -8,7 +8,7 @@ import { Card, CardContent, CardHeader, CardFooter } from '@/components/ui/card'
 import { Heart, MessageCircle, Send, MoreHorizontal, Trash2 } from 'lucide-react';
 import Image from 'next/image';
 import Link from 'next/link';
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useToast } from '@/hooks/use-toast';
 import { cn } from '@/lib/utils';
 import {
@@ -33,6 +33,11 @@ export default function HomePage() {
   const { user, posts, updatePost, deletePost } = useAuth();
   const [likedPosts, setLikedPosts] = useState<Set<string>>(new Set());
   const { toast } = useToast();
+
+  useEffect(() => {
+    // In a real app, you'd fetch which posts the user has already liked.
+    // For now, we just start with an empty set.
+  }, []);
 
   const handleLikeClick = (postId: string) => {
     const post = posts.find(p => p.id === postId);

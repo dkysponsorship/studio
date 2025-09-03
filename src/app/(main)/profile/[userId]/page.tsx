@@ -29,7 +29,7 @@ export default function UserProfilePage() {
   useEffect(() => {
     if (!userId) return;
 
-    if (userId === currentUser?.uid) {
+    if (isOwnProfile) {
         router.replace('/profile');
         return;
     }
@@ -70,7 +70,7 @@ export default function UserProfilePage() {
                 createdAt: post.createdAt,
             } as Post;
         }));
-        setUserPosts(postsData);
+        setUserPosts(postsData.sort((a, b) => b.createdAt.seconds - a.createdAt.seconds));
     };
 
     const loadPageData = async () => {
@@ -90,7 +90,7 @@ export default function UserProfilePage() {
 
     return () => unsubscribe();
 
-  }, [userId, currentUser?.uid, router]);
+  }, [userId, isOwnProfile, router]);
 
 
   if (loading || !profileUser) {
@@ -208,5 +208,3 @@ export default function UserProfilePage() {
     </div>
   );
 }
-
-    
