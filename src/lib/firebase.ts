@@ -15,7 +15,7 @@ import { getStorage, FirebaseStorage } from "firebase/storage";
 const firebaseConfig = {
   "projectId": "chirpchat-s9jgv",
   "appId": "1:110829124904:web:b82955066e12273088e41d",
-  "storageBucket": "chirpchat-s9jgv.firebasestorage.app",
+  "storageBucket": "chirpchat-s9jgv.appspot.com",
   "apiKey": "AIzaSyAHleedGelMKMMaXFrxlzV5kdukStkTMgY",
   "authDomain": "chirpchat-s9jgv.firebaseapp.com",
   "measurementId": "",

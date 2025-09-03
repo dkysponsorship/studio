@@ -1,6 +1,7 @@
+
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { useAuth } from '@/hooks/useAuth';
 import { useRouter } from 'next/navigation';
 import { Button } from '@/components/ui/button';
@@ -11,23 +12,28 @@ import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Pen, ArrowLeft, Loader2 } from 'lucide-react';
 import Link from 'next/link';
 import { useToast } from '@/hooks/use-toast';
+import Image from 'next/image';
 
 export default function EditProfilePage() {
-  const { user, updateUserProfile } = useAuth();
+  const { user, updateUserProfile, updateUserProfilePicture } = useAuth();
   const router = useRouter();
   const { toast } = useToast();
 
   const [username, setUsername] = useState('');
   const [status, setStatus] = useState('');
   const [loading, setLoading] = useState(false);
+  const [uploading, setUploading] = useState(false);
   const [error, setError] = useState('');
+  const [profilePic, setProfilePic] = useState<string | undefined>(undefined);
+
+  const fileInputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     if (user) {
       setUsername(user.username || '');
       setStatus(user.status || '');
+      setProfilePic(user.profile_pic);
     } else {
-        // Redirect if no user, e.g. after a refresh
         router.push('/login');
     }
   }, [user, router]);
@@ -52,6 +58,34 @@ export default function EditProfilePage() {
       console.error(err);
     } finally {
       setLoading(false);
+    }
+  };
+
+  const handleAvatarClick = () => {
+    fileInputRef.current?.click();
+  };
+
+  const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (file) {
+      setUploading(true);
+      try {
+        const newImageUrl = await updateUserProfilePicture(file);
+        setProfilePic(newImageUrl); // Optimistically update UI
+        toast({
+          title: 'Profile Picture Updated',
+          description: 'Your new photo has been saved.',
+        });
+      } catch (err) {
+        console.error(err);
+        toast({
+          title: 'Upload Failed',
+          description: 'Could not upload the new profile picture.',
+          variant: 'destructive',
+        });
+      } finally {
+        setUploading(false);
+      }
     }
   };
   
@@ -81,12 +115,20 @@ export default function EditProfilePage() {
             <CardContent className="space-y-6">
                 <div className="flex justify-center">
                     <div className="relative">
+                        <input
+                            type="file"
+                            accept="image/*"
+                            ref={fileInputRef}
+                            onChange={handleFileChange}
+                            className="hidden"
+                            disabled={uploading}
+                        />
                         <Avatar className="h-28 w-28 border-4 border-muted">
-                        <AvatarImage src={user?.profile_pic} alt="Profile picture" />
-                        <AvatarFallback className="text-4xl">{username ? username[0].toUpperCase() : '?'}</AvatarFallback>
+                            {profilePic && <AvatarImage src={profilePic} alt="Profile picture" />}
+                            <AvatarFallback className="text-4xl">{username ? username[0].toUpperCase() : '?'}</AvatarFallback>
                         </Avatar>
-                        <Button type="button" size="icon" className="absolute bottom-0 right-0 rounded-full" onClick={() => toast({ title: 'Feature coming soon!'})}>
-                        <Pen className="h-4 w-4" />
+                        <Button type="button" size="icon" className="absolute bottom-0 right-0 rounded-full" onClick={handleAvatarClick} disabled={uploading}>
+                            {uploading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Pen className="h-4 w-4" />}
                         </Button>
                     </div>
                 </div>
@@ -114,7 +156,7 @@ export default function EditProfilePage() {
                 {error && <p className="text-sm text-center text-destructive">{error}</p>}
             </CardContent>
             <CardFooter className="px-4 md:px-8">
-                <Button type="submit" className="w-full" disabled={loading}>
+                <Button type="submit" className="w-full" disabled={loading || uploading}>
                 {loading ? (
                     <>
                         <Loader2 className="mr-2 h-4 w-4 animate-spin" />
