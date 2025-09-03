@@ -26,6 +26,7 @@ import {
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog"
 import Image from 'next/image';
+import Link from 'next/link';
 
 export default function ProfilePage() {
   const { user, posts, logout, deleteAccount } = useAuth();
@@ -58,7 +59,9 @@ export default function ProfilePage() {
               <div className="flex items-center justify-between gap-4">
                 <h1 className="text-2xl font-light text-foreground">{user?.username}</h1>
                 <div className="flex items-center gap-2">
-                   <Button variant="outline" size="sm" className="hidden md:inline-flex">Edit Profile</Button>
+                   <Button variant="outline" size="sm" className="hidden md:inline-flex" asChild>
+                    <Link href="/profile/edit">Edit Profile</Link>
+                   </Button>
                    <DropdownMenu>
                     <DropdownMenuTrigger asChild>
                       <Button variant="ghost" size="icon">
@@ -102,7 +105,9 @@ export default function ProfilePage() {
                   </DropdownMenu>
                 </div>
               </div>
-               <Button variant="outline" size="sm" className="w-full md:hidden">Edit Profile</Button>
+               <Button variant="outline" size="sm" className="w-full md:hidden" asChild>
+                 <Link href="/profile/edit">Edit Profile</Link>
+               </Button>
               <div className="hidden md:flex items-center gap-6">
                 <p><span className="font-semibold">{userPosts.length}</span> posts</p>
                 <p><span className="font-semibold">256</span> followers</p>
