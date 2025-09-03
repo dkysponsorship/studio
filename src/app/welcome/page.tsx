@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useState } from 'react';
@@ -9,6 +10,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Pen, Loader2 } from 'lucide-react';
+import { useToast } from '@/hooks/use-toast';
 
 export default function WelcomePage() {
   const [username, setUsername] = useState('');
@@ -17,6 +19,7 @@ export default function WelcomePage() {
   const [loading, setLoading] = useState(false);
   const { user, updateUserProfile } = useAuth();
   const router = useRouter();
+  const { toast } = useToast();
 
   const handleProfileSetup = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -31,7 +34,7 @@ export default function WelcomePage() {
     setLoading(true);
     setError('');
     try {
-      await updateUserProfile({ username, status }); // Profile picture is already set from Google/default
+      await updateUserProfile({ username, status }); // Profile picture is already set from a default
       router.push('/home');
     } catch (err) {
       setError('Failed to update profile. Please try again.');
@@ -40,6 +43,13 @@ export default function WelcomePage() {
       setLoading(false);
     }
   };
+
+  const handleAvatarClick = () => {
+    toast({
+        title: 'Feature coming soon!',
+        description: 'Avatar customization will be available in a future update.'
+    });
+  }
 
   if (!user) {
     // This can happen on a page refresh if auth state is not yet loaded
@@ -65,7 +75,7 @@ export default function WelcomePage() {
                   <AvatarImage src={user?.profile_pic} alt="Profile picture" />
                   <AvatarFallback className="text-4xl">{username ? username[0].toUpperCase() : user?.username?.[0].toUpperCase() || '?'}</AvatarFallback>
                 </Avatar>
-                <Button type="button" size="icon" className="absolute bottom-0 right-0 rounded-full">
+                <Button type="button" size="icon" className="absolute bottom-0 right-0 rounded-full" onClick={handleAvatarClick}>
                   <Pen className="h-4 w-4" />
                 </Button>
               </div>

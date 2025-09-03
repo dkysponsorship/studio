@@ -3,24 +3,22 @@
 
 import React, { createContext, useState, useEffect, ReactNode } from 'react';
 import { 
-  getAuth, 
   onAuthStateChanged, 
   User as FirebaseUser, 
-  createUserWithEmailAndPassword, 
-  signInWithEmailAndPassword, 
-  signOut, 
-  GoogleAuthProvider,
-  signInWithPopup,
-  deleteUser
+  signOut,
+  RecaptchaVerifier,
+  signInWithPhoneNumber,
+  ConfirmationResult,
+  deleteUser,
 } from 'firebase/auth';
-import { doc, getDoc, setDoc, collection, getDocs, query, where } from 'firebase/firestore';
+import { doc, getDoc, setDoc } from 'firebase/firestore';
 import { auth, db } from '@/lib/firebase';
 
 
 // Our custom user profile stored in Firestore
 export interface UserProfile {
   uid: string;
-  email: string | null;
+  phoneNumber: string | null;
   username?: string;
   profile_pic?: string;
   status?: string;
@@ -71,9 +69,8 @@ interface AuthContextType {
   requests: FriendRequest[];
   posts: Post[];
   chats: Record<string, Chat>;
-  login: (email: string, pass: string) => Promise<void>;
-  signup: (email: string, pass: string) => Promise<void>;
-  signInWithGoogle: () => Promise<void>;
+  sendOtp: (phoneNumber: string) => Promise<void>;
+  confirmOtp: (otp: string) => Promise<void>;
   logout: () => Promise<void>;
   updateUserProfile: (profileData: Partial<UserProfile>) => Promise<void>;
   acceptFriendRequest: (request: FriendRequest) => void;
@@ -178,6 +175,13 @@ const initialChats: Record<string, Chat> = {
   }
 };
 
+declare global {
+    interface Window {
+        recaptchaVerifier?: RecaptchaVerifier;
+        confirmationResult?: ConfirmationResult;
+    }
+}
+
 export const AuthProvider = ({ children }: { children: ReactNode }) => {
   const [user, setUser] = useState<UserProfile | null>(null);
   const [friends, setFriends] = useState<Friend[]>([]);
@@ -185,6 +189,21 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   const [posts, setPosts] = useState<Post[]>([]);
   const [chats, setChats] = useState<Record<string, Chat>>({});
   const [loading, setLoading] = useState(true);
+
+  const setupRecaptcha = () => {
+    if (!window.recaptchaVerifier) {
+      window.recaptchaVerifier = new RecaptchaVerifier(auth, 'recaptcha-container', {
+        'size': 'invisible',
+        'callback': (response: any) => {
+          // reCAPTCHA solved, allow signInWithPhoneNumber.
+        },
+        'expired-callback': () => {
+          // Response expired. Ask user to solve reCAPTCHA again.
+        }
+      });
+    }
+    return window.recaptchaVerifier;
+  };
 
   const handleUserProfile = async (firebaseUser: FirebaseUser) => {
     if (!firebaseUser) {
@@ -201,9 +220,9 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
       // Create profile if it doesn't exist (new user)
       userProfile = {
         uid: firebaseUser.uid,
-        email: firebaseUser.email,
-        username: firebaseUser.displayName || firebaseUser.email?.split('@')[0] || 'New User',
-        profile_pic: firebaseUser.photoURL || `https://picsum.photos/100/100?random=${Math.floor(Math.random() * 100)}`,
+        phoneNumber: firebaseUser.phoneNumber,
+        username: `user_${firebaseUser.uid.substring(0, 6)}`,
+        profile_pic: `https://picsum.photos/100/100?random=${Math.floor(Math.random() * 100)}`,
         status: 'Welcome to ChirpChat!'
       };
       await setDoc(userRef, userProfile, { merge: true });
@@ -221,35 +240,31 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   useEffect(() => {
     const unsubscribe = onAuthStateChanged(auth, async (firebaseUser) => {
       if (firebaseUser) {
+        setLoading(true);
         await handleUserProfile(firebaseUser);
+        setLoading(false);
       } else {
         setUser(null);
+        setLoading(false);
       }
-      setLoading(false);
     });
 
     return () => unsubscribe();
   }, []);
 
 
-  const login = async (email: string, pass: string) => {
-    await signInWithEmailAndPassword(auth, email, pass);
+  const sendOtp = async (phoneNumber: string) => {
+    const recaptchaVerifier = setupRecaptcha();
+    const confirmationResult = await signInWithPhoneNumber(auth, phoneNumber, recaptchaVerifier);
+    window.confirmationResult = confirmationResult;
   };
 
-  const signup = async (email: string, pass: string) => {
-    const cred = await createUserWithEmailAndPassword(auth, email, pass);
-    await handleUserProfile(cred.user);
-  };
-
-  const signInWithGoogle = async () => {
-    const provider = new GoogleAuthProvider();
-    try {
-      await signInWithPopup(auth, provider);
-      // onAuthStateChanged will handle the user profile creation and state update
-    } catch (error) {
-      console.error("Google Sign-In Error:", error);
-      // You might want to display a toast message to the user here
-      throw error;
+  const confirmOtp = async (otp: string) => {
+    if (window.confirmationResult) {
+      await window.confirmationResult.confirm(otp);
+      // onAuthStateChanged will handle the rest
+    } else {
+      throw new Error("No OTP confirmation result found. Please send the OTP first.");
     }
   };
 
@@ -264,8 +279,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
             await deleteUser(currentUser);
         } catch (error) {
             console.error("Error deleting user:", error);
-            // This might fail if the user needs to re-authenticate.
-            // You might want to show a message to the user in this case.
+            throw error;
         }
     }
   };
@@ -368,9 +382,8 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     requests,
     posts,
     chats,
-    login,
-    signup,
-    signInWithGoogle,
+    sendOtp,
+    confirmOtp,
     logout,
     updateUserProfile,
     acceptFriendRequest,
