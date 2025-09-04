@@ -359,7 +359,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
         where('from', '==', userId),
         where('to', '==', user.uid)
     );
-    const existingIncomingRequest = await getDocs(incomingRequestQuery);
+    const existingIncomingRequest = await getDocs(incomingIncomingRequestQuery);
     if (!existingIncomingRequest.empty) {
         throw new Error("This user has already sent you a friend request.");
     }
@@ -454,3 +454,5 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 };
+
+    
