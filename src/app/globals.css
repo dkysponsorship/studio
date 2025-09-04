@@ -146,19 +146,6 @@
     --accent: 190% 20% 20%;
   }
 
-  .theme-profile {
-    --background: 270 50% 97%;
-    --foreground: 270 20% 10%;
-    --primary: 270 90% 65%;
-    --accent: 270 90% 80%;
-  }
-  .dark .theme-profile {
-    --background: 270 20% 10%;
-    --foreground: 270 40% 95%;
-    --primary: 270 90% 65%;
-    --accent: 270 20% 20%;
-  }
-
 }
 
 @layer base {

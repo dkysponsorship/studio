@@ -113,7 +113,7 @@ export default function UserProfilePage() {
   const followingCount = profileUser?.following?.length || 0;
 
   return (
-    <div className="theme-profile flex flex-1 flex-col bg-background">
+    <div className="flex flex-1 flex-col bg-background">
       <div className="mx-auto w-full max-w-4xl">
         {/* Profile Header */}
         <header className="px-4 py-6 md:px-6">
