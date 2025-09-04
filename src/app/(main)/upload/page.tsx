@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useState } from 'react';
@@ -11,9 +12,6 @@ import { useToast } from '@/hooks/use-toast';
 import Image from 'next/image';
 import { useAuth } from '@/hooks/useAuth';
 import { useRouter } from 'next/navigation';
-import { getStorage, ref, uploadBytes, getDownloadURL } from "firebase/storage";
-import { v4 as uuidv4 } from 'uuid';
-import { storage } from '@/lib/firebase';
 
 export default function UploadPage() {
   const [caption, setCaption] = useState('');
@@ -57,40 +55,31 @@ export default function UploadPage() {
 
     setLoading(true);
     
-    try {
-        const imageId = uuidv4();
-        const storageRef = ref(storage, `posts/${user.uid}/${imageId}`);
-        
-        await uploadBytes(storageRef, imageFile);
-        const imageURL = await getDownloadURL(storageRef);
+    // Redirect immediately and let the upload happen in the background
+    router.push('/profile');
+    toast({
+        title: 'Uploading Post',
+        description: 'Your post is being uploaded and will appear on your profile shortly.',
+    });
 
+    try {
         await addPost({
             caption,
-            image: imageURL,
+            imageFile: imageFile,
             dataAiHint: 'user uploaded'
         });
 
-        toast({
-            title: 'Post Successful!',
-            description: 'Your photo has been uploaded.',
-        });
-        
-        // Redirect to profile page after upload
-        router.push('/profile');
-
-        // Reset form
-        setCaption('');
-        setImageFile(null);
-        setImagePreview(null);
-
     } catch (error) {
-        console.error("Error uploading post: ", error);
+        console.error("Error starting post upload: ", error);
+        // Since we've already navigated away, we show a toast for failure.
         toast({
             title: 'Upload Failed',
             description: 'There was an error creating your post. Please try again.',
             variant: 'destructive',
         });
     } finally {
+        // This component might be unmounted by the time this runs,
+        // but it's good practice.
         setLoading(false);
     }
   };
@@ -147,7 +136,7 @@ export default function UploadPage() {
               {loading ? (
                 <>
                   <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                  Uploading...
+                  Starting Upload...
                 </>
               ) : (
                 'Create Post'
