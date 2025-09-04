@@ -50,7 +50,7 @@ export default function FriendsPage() {
   };
 
   return (
-    <div className="theme-friends flex flex-1 flex-col bg-background p-4 md:p-6 lg:p-8">
+    <div className="flex flex-1 flex-col bg-background p-4 md:p-6 lg:p-8">
       <div className="mx-auto w-full max-w-4xl">
         <header className="mb-8">
           <h1 className="font-headline text-3xl font-bold text-foreground">Friends</h1>
