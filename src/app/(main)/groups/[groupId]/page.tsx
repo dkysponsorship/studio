@@ -8,11 +8,12 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { cn } from '@/lib/utils';
-import { ArrowLeft, Paperclip, SendHorizonal, Check, CheckCheck, Users } from 'lucide-react';
+import { ArrowLeft, Paperclip, SendHorizonal, Users, UserPlus } from 'lucide-react';
 import Link from 'next/link';
 import { useToast } from '@/hooks/use-toast';
 import { useAuth } from '@/hooks/useAuth';
 import type { Group, Message } from '@/contexts/AuthContext';
+import { AddGroupMembersDialog } from '@/components/AddGroupMembersDialog';
 
 export default function GroupChatPage() {
   const params = useParams();
@@ -103,6 +104,11 @@ export default function GroupChatPage() {
             <p className="text-xs text-muted-foreground">{groupInfo.members.length} members</p>
           </div>
         </div>
+         <AddGroupMembersDialog group={groupInfo}>
+            <Button variant="ghost" size="icon">
+                <UserPlus className="h-5 w-5" />
+            </Button>
+         </AddGroupMembersDialog>
       </header>
       <div className="flex-1 overflow-y-auto bg-muted/20">
         <ScrollArea className="h-full p-4">

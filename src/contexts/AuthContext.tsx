@@ -107,6 +107,7 @@ interface AuthContextType {
   createGroup: (name: string, memberIds: string[]) => Promise<void>;
   addGroupMessage: (groupId: string, content: string) => Promise<void>;
   markGroupChatAsRead: (groupId: string) => Promise<void>;
+  addMembersToGroup: (groupId: string, memberIds: string[]) => Promise<void>;
 }
 
 export const AuthContext = createContext<AuthContextType | undefined>(undefined);
@@ -496,6 +497,27 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
 
     await batch.commit();
   };
+  
+  const addMembersToGroup = async (groupId: string, memberIds: string[]) => {
+    if (!user) throw new Error("Not authenticated");
+    if (memberIds.length === 0) return;
+    
+    const batch = writeBatch(db);
+    const groupRef = doc(db, 'groups', groupId);
+    
+    batch.update(groupRef, {
+        members: arrayUnion(...memberIds)
+    });
+    
+    memberIds.forEach(memberId => {
+        const userRef = doc(db, 'users', memberId);
+        batch.update(userRef, {
+            groups: arrayUnion(groupId)
+        });
+    });
+
+    await batch.commit();
+  }
 
   const addGroupMessage = async (groupId: string, content: string) => {
     if (!user) throw new Error("Not authenticated");
@@ -537,7 +559,8 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     unfollowUser,
     createGroup,
     addGroupMessage,
-    markGroupChatAsRead
+    markGroupChatAsRead,
+    addMembersToGroup
   };
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
