@@ -72,13 +72,6 @@ export interface Chat {
   messages: Message[];
 }
 
-// Interface for the addPost function argument
-interface AddPostData {
-    caption: string;
-    imageFile: File;
-    dataAiHint: string;
-}
-
 interface AuthContextType {
   user: UserProfile | null;
   loading: boolean;
@@ -92,7 +85,7 @@ interface AuthContextType {
   updateUserProfile: (profileData: Partial<UserProfile>) => Promise<void>;
   acceptFriendRequest: (request: FriendRequest) => Promise<void>;
   declineFriendRequest: (request: FriendRequest) => Promise<void>;
-  addPost: (postData: AddPostData) => Promise<void>;
+  addPost: (caption: string, imageFile: File, dataAiHint: string) => Promise<void>;
   updatePost: (postId: string, postData: Partial<Post>) => Promise<void>;
   deletePost: (postId: string) => Promise<void>;
   deleteAccount: () => Promise<void>;
@@ -142,9 +135,6 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
             const userData = docSnap.data();
             const currentUser = { uid: firebaseUser.uid, ...userData } as UserProfile;
             setUser(currentUser);
-            if (currentUser.friends) {
-                fetchFriends(currentUser.friends);
-            }
           } else {
              const newUserProfile: UserProfile = {
                 uid: firebaseUser.uid,
@@ -172,15 +162,21 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     });
 
     return () => unsubscribeAuth();
-  }, [fetchFriends]);
+  }, []);
   
-  // Effect for user-dependent data subscriptions (posts, requests, chats)
+  // Effect for user-dependent data subscriptions (posts, requests, chats, friends)
   useEffect(() => {
     if (!user?.uid) {
       setPosts([]);
       setRequests([]);
       setChats({});
+      setFriends([]);
       return;
+    }
+
+    // --- Friends Subscription ---
+    if (user.friends) {
+      fetchFriends(user.friends);
     }
 
     // --- Posts Subscription ---
@@ -252,7 +248,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
       requestsUnsubscribe();
       chatUnsubscribers.forEach(unsub => unsub());
     };
-  }, [user?.uid, user?.friends]);
+  }, [user?.uid, user?.friends, fetchFriends]);
 
 
   const login = async (email: string, pass: string) => {
@@ -286,29 +282,24 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     await updateDoc(userRef, profileData);
   };
   
-  const addPost = async ({ caption, imageFile, dataAiHint }: AddPostData) => {
+  const addPost = async (caption: string, imageFile: File, dataAiHint: string) => {
     if (!user) throw new Error("User not authenticated");
 
-    try {
-        const imageId = uuidv4();
-        const storageRef = ref(storage, `posts/${user.uid}/${imageId}`);
-        
-        await uploadBytes(storageRef, imageFile);
-        const imageURL = await getDownloadURL(storageRef);
+    const imageId = uuidv4();
+    const storageRef = ref(storage, `posts/${user.uid}/${imageId}`);
+    
+    await uploadBytes(storageRef, imageFile);
+    const imageURL = await getDownloadURL(storageRef);
 
-        await addDoc(collection(db, 'posts'), {
-            userId: user.uid,
-            caption,
-            image: imageURL,
-            dataAiHint,
-            likes: 0,
-            comments: 0,
-            createdAt: serverTimestamp()
-        });
-    } catch (error) {
-        console.error("Error creating post:", error);
-        throw error;
-    }
+    await addDoc(collection(db, 'posts'), {
+        userId: user.uid,
+        caption,
+        image: imageURL,
+        dataAiHint,
+        likes: 0,
+        comments: 0,
+        createdAt: serverTimestamp()
+    });
   };
   
   const updatePost = async (postId: string, postData: Partial<Post>) => {

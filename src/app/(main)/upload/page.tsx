@@ -56,11 +56,7 @@ export default function UploadPage() {
     setLoading(true);
     
     try {
-        await addPost({
-            caption,
-            imageFile: imageFile,
-            dataAiHint: 'user uploaded'
-        });
+        await addPost(caption, imageFile, 'user-uploaded');
 
         toast({
             title: 'Post Created',
