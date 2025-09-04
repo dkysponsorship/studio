@@ -1,3 +1,4 @@
+
 // This file is a placeholder for your Firebase configuration.
 // In a real application, you would initialize Firebase here.
 
@@ -10,7 +11,6 @@ import { initializeApp, getApps, getApp, FirebaseApp } from "firebase/app";
 import { getAuth } from "firebase/auth";
 import { getFirestore, Firestore } from "firebase/firestore";
 import { getStorage } from "firebase/storage";
-// import { getMessaging } from "firebase/messaging";
 
 const firebaseConfig = {
   "projectId": "chirpchat-s9jgv",
