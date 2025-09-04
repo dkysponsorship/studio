@@ -11,6 +11,7 @@
 import { initializeApp, getApps, getApp, FirebaseApp } from "firebase/app";
 import { getAuth } from "firebase/auth";
 import { getFirestore, Firestore } from "firebase/firestore";
+import { getDatabase } from 'firebase/database';
 
 const firebaseConfig = {
   "projectId": "chirpchat-s9jgv",
@@ -19,7 +20,8 @@ const firebaseConfig = {
   "apiKey": "AIzaSyAHleedGelMKMMaXFrxlzV5kdukStkTMgY",
   "authDomain": "chirpchat-s9jgv.firebaseapp.com",
   "measurementId": "",
-  "messagingSenderId": "110829124904"
+  "messagingSenderId": "110829124904",
+  "databaseURL": "https://chirpchat-s9jgv-default-rtdb.firebaseio.com"
 };
 
 // Initialize Firebase
@@ -27,7 +29,8 @@ const app: FirebaseApp = !getApps().length ? initializeApp(firebaseConfig) : get
 
 // Firestore instance
 const db: Firestore = getFirestore(app);
+const rtdb = getDatabase(app);
 
 // Export Firebase services
 export const auth = getAuth(app);
-export { db };
+export { db, rtdb };

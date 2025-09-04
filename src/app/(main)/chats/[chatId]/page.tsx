@@ -12,6 +12,7 @@ import { ArrowLeft, Paperclip, SendHorizonal, Check, CheckCheck } from 'lucide-r
 import Link from 'next/link';
 import { useToast } from '@/hooks/use-toast';
 import { useAuth } from '@/hooks/useAuth';
+import { formatDistanceToNow } from 'date-fns';
 
 export default function ChatPage() {
   const params = useParams();
@@ -79,6 +80,11 @@ export default function ChatPage() {
     }
     return '...';
   };
+  
+  const formatLastSeen = (timestamp: any) => {
+    if (!timestamp) return null;
+    return `last seen ${formatDistanceToNow(timestamp.toDate(), { addSuffix: true })}`;
+  };
 
   return (
     <div className="flex flex-col flex-1 bg-background h-full">
@@ -95,7 +101,9 @@ export default function ChatPage() {
           </Avatar>
           <div>
             <h2 className="font-semibold text-lg">{chatInfo.name}</h2>
-            <p className="text-xs text-muted-foreground">Online</p>
+            <p className="text-xs text-muted-foreground">
+              {chatInfo.online ? 'Online' : formatLastSeen(chatInfo.last_seen) || 'Offline'}
+            </p>
           </div>
         </div>
       </header>

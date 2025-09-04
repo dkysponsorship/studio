@@ -14,7 +14,8 @@ import {
   updatePassword
 } from 'firebase/auth';
 import { doc, getDoc, setDoc, collection, query, where, getDocs, writeBatch, serverTimestamp, onSnapshot, orderBy, limit, addDoc, arrayUnion, arrayRemove, updateDoc, deleteDoc } from 'firebase/firestore';
-import { auth, db } from '@/lib/firebase';
+import { ref, set, onValue, serverTimestamp as rtdbServerTimestamp, onDisconnect } from 'firebase/database';
+import { auth, db, rtdb } from '@/lib/firebase';
 import { v4 as uuidv4 } from 'uuid';
 
 
@@ -29,6 +30,8 @@ export interface UserProfile {
   followers?: string[];
   following?: string[];
   groups?: string[]; // Array of group IDs
+  online?: boolean;
+  last_seen?: any;
 }
 
 export interface Friend {
@@ -36,6 +39,8 @@ export interface Friend {
   name: string;
   avatar: string;
   dataAiHint: string;
+  online?: boolean;
+  last_seen?: any;
 }
 
 export interface FriendRequest {
@@ -146,18 +151,31 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
                 id: doc.id,
                 name: data.username || 'Unknown',
                 avatar: data.profile_pic || '',
-                dataAiHint: 'person portrait'
+                dataAiHint: 'person portrait',
+                online: data.online,
+                last_seen: data.last_seen,
             });
         });
     }
     setFriends(friendsList);
   }, []);
 
-  // Effect for handling auth state changes
+  // Effect for handling auth state changes and presence
   useEffect(() => {
     const unsubscribeAuth = onAuthStateChanged(auth, (firebaseUser) => {
       if (firebaseUser) {
         const userRef = doc(db, "users", firebaseUser.uid);
+        const presenceRef = ref(rtdb, `/status/${firebaseUser.uid}`);
+
+        // Set online status in RTDB and Firestore
+        set(presenceRef, { online: true, last_seen: rtdbServerTimestamp() });
+        updateDoc(userRef, { online: true });
+
+        // Set up onDisconnect hook
+        onDisconnect(presenceRef).set({ online: false, last_seen: rtdbServerTimestamp() }).then(() => {
+            updateDoc(userRef, { online: false, last_seen: serverTimestamp() });
+        });
+
         const unsubscribeUser = onSnapshot(userRef, (docSnap) => {
           if (docSnap.exists()) {
             const userData = docSnap.data();
@@ -173,13 +191,19 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
                 followers: [],
                 following: [],
                 groups: [],
+                online: true,
               };
               setDoc(userRef, newUserProfile).then(() => setUser(newUserProfile));
           }
            setLoading(false);
         });
 
-        return () => unsubscribeUser();
+        return () => {
+            unsubscribeUser();
+            // when user logs out, set them as offline.
+            set(presenceRef, { online: false, last_seen: rtdbServerTimestamp() });
+            updateDoc(userRef, { online: false, last_seen: serverTimestamp() });
+        }
       } else {
         setUser(null);
         setFriends([]);
@@ -207,8 +231,25 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
 
     // --- Friends Subscription ---
     const allFriendIds = Array.from(new Set([...(user.friends || []), ...(user.following || [])]));
+    let friendUnsubscribers: (() => void)[] = [];
     if (allFriendIds.length > 0) {
-      fetchFriends(allFriendIds);
+        // Use onSnapshot for real-time friend updates (including presence)
+        const friendsQuery = query(collection(db, 'users'), where('__name__', 'in', allFriendIds));
+        const unsubscribeFriends = onSnapshot(friendsQuery, (snapshot) => {
+            const friendsList: Friend[] = snapshot.docs.map(doc => {
+                const data = doc.data();
+                return {
+                    id: doc.id,
+                    name: data.username || 'Unknown',
+                    avatar: data.profile_pic || '',
+                    dataAiHint: 'person portrait',
+                    online: data.online,
+                    last_seen: data.last_seen,
+                };
+            });
+            setFriends(friendsList);
+        });
+        friendUnsubscribers.push(unsubscribeFriends);
     } else {
       setFriends([]);
     }
@@ -312,6 +353,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
       postsUnsubscribe();
       requestsUnsubscribe();
       groupsUnsubscribe();
+      friendUnsubscribers.forEach(unsub => unsub());
       chatUnsubscribers.forEach(unsub => unsub());
       groupMessageUnsubscribers.forEach(unsub => unsub());
     };

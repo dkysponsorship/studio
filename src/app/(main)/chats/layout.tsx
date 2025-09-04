@@ -62,10 +62,15 @@ export default function ChatsLayout({
                   pathname === `/chats/${chatUser.id}` && 'bg-muted'
                   )}
               >
-                <Avatar className="h-12 w-12 mr-4">
-                  <AvatarImage src={chatUser.avatar} alt={chatUser.name} data-ai-hint={chatUser.dataAiHint} />
-                  <AvatarFallback>{chatUser.name[0]}</AvatarFallback>
-                </Avatar>
+                <div className="relative">
+                  <Avatar className="h-12 w-12 mr-4">
+                    <AvatarImage src={chatUser.avatar} alt={chatUser.name} data-ai-hint={chatUser.dataAiHint} />
+                    <AvatarFallback>{chatUser.name[0]}</AvatarFallback>
+                  </Avatar>
+                  {chatUser.online && (
+                    <div className="absolute bottom-0 right-4 h-3 w-3 rounded-full bg-green-500 border-2 border-background" />
+                  )}
+                </div>
                 <div className="flex-1 overflow-hidden">
                   <div className="flex justify-between">
                     <h3 className="font-semibold">{chatUser.name}</h3>
