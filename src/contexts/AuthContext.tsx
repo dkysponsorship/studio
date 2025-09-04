@@ -135,20 +135,21 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
         const userRef = doc(db, "users", firebaseUser.uid);
         const presenceRef = ref(rtdb, `/status/${firebaseUser.uid}`);
         
-        goOnline(rtdb);
-
-        // Set online status in RTDB and Firestore
-        set(presenceRef, { online: true, last_seen: rtdbServerTimestamp() });
-        updateDoc(userRef, { online: true, last_seen: serverTimestamp() });
-
-        // Set up onDisconnect hook for Realtime Database
-        onDisconnect(presenceRef).set({ online: false, last_seen: rtdbServerTimestamp() });
-
         const unsubscribeUser = onSnapshot(userRef, (docSnap) => {
           if (docSnap.exists()) {
             const userData = docSnap.data();
             const currentUser = { uid: firebaseUser.uid, ...userData } as UserProfile;
             setUser(currentUser);
+            
+            // Set up presence management after user profile is loaded
+            goOnline(rtdb);
+            set(presenceRef, { online: true, last_seen: rtdbServerTimestamp() });
+            updateDoc(userRef, { online: true });
+
+            onDisconnect(presenceRef).set({ online: false, last_seen: rtdbServerTimestamp() }).then(() => {
+                // The onDisconnect is set up. Now, also ensure Firestore is updated when RTDB is updated.
+            });
+            
           } else {
              const newUserProfile: UserProfile = {
                 uid: firebaseUser.uid,
@@ -238,9 +239,11 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
             const status = snap.val();
             if (status) {
                 const friendRef = doc(db, 'users', friendId);
+                // Convert RTDB timestamp to Firestore timestamp if needed
+                const firestoreLastSeen = status.last_seen ? new Date(status.last_seen) : null;
                 updateDoc(friendRef, {
                     online: status.online,
-                    last_seen: serverTimestamp() // Use Firestore timestamp
+                    last_seen: status.online ? serverTimestamp() : firestoreLastSeen,
                 });
             }
         });
@@ -365,6 +368,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     if(user) {
         const userRef = doc(db, 'users', user.uid);
         const presenceRef = ref(rtdb, `/status/${user.uid}`);
+        // Set offline in both DBs on explicit logout
         await set(presenceRef, { online: false, last_seen: rtdbServerTimestamp() });
         await updateDoc(userRef, { online: false, last_seen: serverTimestamp() });
     }
@@ -621,5 +625,3 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 };
-
-    

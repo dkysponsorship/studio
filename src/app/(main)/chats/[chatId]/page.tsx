@@ -29,7 +29,7 @@ export default function ChatPage() {
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const { toast } = useToast();
   
-  const stableMarkChatAsRead = useCallback(markChatAsRead, []);
+  const stableMarkChatAsRead = useCallback(markChatAsRead, [markChatAsRead]);
 
   const scrollToBottom = () => {
     messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
@@ -154,5 +154,3 @@ export default function ChatPage() {
     </div>
   );
 }
-
-    
