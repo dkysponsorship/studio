@@ -55,13 +55,6 @@ export default function UploadPage() {
 
     setLoading(true);
     
-    // Redirect immediately and let the upload happen in the background
-    router.push('/profile');
-    toast({
-        title: 'Uploading Post',
-        description: 'Your post is being uploaded and will appear on your profile shortly.',
-    });
-
     try {
         await addPost({
             caption,
@@ -69,20 +62,21 @@ export default function UploadPage() {
             dataAiHint: 'user uploaded'
         });
 
+        toast({
+            title: 'Post Created',
+            description: 'Your post has been successfully uploaded.',
+        });
+        router.push('/profile');
+
     } catch (error) {
-        console.error("Error starting post upload: ", error);
-        // Since we've already navigated away, we show a toast for failure.
+        console.error("Error creating post: ", error);
         toast({
             title: 'Upload Failed',
             description: 'There was an error creating your post. Please try again.',
             variant: 'destructive',
         });
     } finally {
-        // This component might be unmounted by the time this runs,
-        // but it's good practice.
-        if (typeof window !== 'undefined') {
-            setLoading(false);
-        }
+        setLoading(false);
     }
   };
 
@@ -138,7 +132,7 @@ export default function UploadPage() {
               {loading ? (
                 <>
                   <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                  Starting Upload...
+                  Uploading...
                 </>
               ) : (
                 'Create Post'
