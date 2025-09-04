@@ -1,7 +1,7 @@
 
 'use client';
 
-import { Home, MessageSquare, PlusSquare, Users, User } from 'lucide-react';
+import { Home, MessageSquare, Users, User } from 'lucide-react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import {
@@ -13,7 +13,6 @@ import {
 const mobileNavItems = [
     { href: '/home', icon: Home, label: 'Home' },
     { href: '/chats', icon: MessageSquare, label: 'Chats' },
-    { href: '/upload', icon: PlusSquare, label: 'Upload' },
     { href: '/friends', icon: Users, label: 'Friends' },
     { href: '/profile', icon: User, label: 'Profile' }
 ];

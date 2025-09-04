@@ -85,7 +85,6 @@ interface AuthContextType {
   updateUserProfile: (profileData: Partial<UserProfile>) => Promise<void>;
   acceptFriendRequest: (request: FriendRequest) => Promise<void>;
   declineFriendRequest: (request: FriendRequest) => Promise<void>;
-  addPost: (caption: string, imageFile: File, dataAiHint: string) => Promise<void>;
   updatePost: (postId: string, postData: Partial<Post>) => Promise<void>;
   deletePost: (postId: string) => Promise<void>;
   deleteAccount: () => Promise<void>;
@@ -282,26 +281,6 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     await updateDoc(userRef, profileData);
   };
   
-  const addPost = async (caption: string, imageFile: File, dataAiHint: string) => {
-    if (!user) throw new Error("User not authenticated");
-
-    const imageId = uuidv4();
-    const storageRef = ref(storage, `posts/${user.uid}/${imageId}`);
-    
-    await uploadBytes(storageRef, imageFile);
-    const imageURL = await getDownloadURL(storageRef);
-
-    await addDoc(collection(db, 'posts'), {
-        userId: user.uid,
-        caption,
-        image: imageURL,
-        dataAiHint,
-        likes: 0,
-        comments: 0,
-        createdAt: serverTimestamp()
-    });
-  };
-  
   const updatePost = async (postId: string, postData: Partial<Post>) => {
       const postRef = doc(db, 'posts', postId);
       await updateDoc(postRef, postData);
@@ -441,7 +420,6 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     updateUserProfile,
     acceptFriendRequest,
     declineFriendRequest,
-    addPost,
     updatePost,
     deletePost,
     deleteAccount,

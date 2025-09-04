@@ -179,11 +179,8 @@ export default function HomePage() {
             <CardContent className="p-10">
               <h2 className="text-xl font-semibold">Welcome to ChirpChat!</h2>
               <p className="text-muted-foreground mt-2">
-                It looks like there are no posts yet. Be the first to share something!
+                It looks like there are no posts yet.
               </p>
-              <Button asChild className="mt-4">
-                <Link href="/upload">Create Post</Link>
-              </Button>
             </CardContent>
           </Card>
         )}

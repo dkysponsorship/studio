@@ -2,7 +2,7 @@
 'use client';
 
 import { usePathname, useRouter } from 'next/navigation';
-import { Home, MessageSquare, Users, Group, LogOut, Settings, Moon, Sun, User, PlusSquare } from 'lucide-react';
+import { Home, MessageSquare, Users, Group, LogOut, Settings, Moon, Sun, User } from 'lucide-react';
 import { useTheme } from 'next-themes';
 import { useAuth } from '@/hooks/useAuth';
 import {
@@ -23,7 +23,6 @@ import Link from 'next/link';
 const navItems = [
   { href: '/home', icon: Home, label: 'Home' },
   { href: '/chats', icon: MessageSquare, label: 'Chats' },
-  { href: '/upload', icon: PlusSquare, label: 'Upload' },
   { href: '/friends', icon: Users, label: 'Friends' },
   { href: '/groups', icon: Group, label: 'Groups' },
 ];
