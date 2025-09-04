@@ -11,6 +11,9 @@ import { useToast } from '@/hooks/use-toast';
 import Image from 'next/image';
 import { useAuth } from '@/hooks/useAuth';
 import { useRouter } from 'next/navigation';
+import { getStorage, ref, uploadBytes, getDownloadURL } from "firebase/storage";
+import { v4 as uuidv4 } from 'uuid';
+import { storage } from '@/lib/firebase';
 
 export default function UploadPage() {
   const [caption, setCaption] = useState('');
@@ -18,7 +21,7 @@ export default function UploadPage() {
   const [imagePreview, setImagePreview] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const { toast } = useToast();
-  const { addPost } = useAuth();
+  const { addPost, user } = useAuth();
   const router = useRouter();
 
   const handleImageChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -35,7 +38,7 @@ export default function UploadPage() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!imageFile || !imagePreview) {
+    if (!imageFile) {
       toast({
         title: 'No Image Selected',
         description: 'Please select an image to upload.',
@@ -43,32 +46,53 @@ export default function UploadPage() {
       });
       return;
     }
+    if (!user) {
+        toast({
+            title: 'Not Authenticated',
+            description: 'You must be logged in to create a post.',
+            variant: 'destructive',
+        });
+        return;
+    }
 
     setLoading(true);
     
-    // In a real app, you would upload the file to a service like Firebase Storage
-    // and get a URL back. For this mock, we'll just use the base64 data URL.
-    await new Promise((resolve) => setTimeout(resolve, 1000));
-    
-    addPost({
-        caption,
-        image: imagePreview,
-        dataAiHint: 'user uploaded'
-    });
+    try {
+        const imageId = uuidv4();
+        const storageRef = ref(storage, `posts/${user.uid}/${imageId}`);
+        
+        await uploadBytes(storageRef, imageFile);
+        const imageURL = await getDownloadURL(storageRef);
 
-    setLoading(false);
-    toast({
-      title: 'Post Successful!',
-      description: 'Your photo has been uploaded.',
-    });
-    
-    // Redirect to profile page after upload
-    router.push('/profile');
+        await addPost({
+            caption,
+            image: imageURL,
+            dataAiHint: 'user uploaded'
+        });
 
-    // Reset form
-    setCaption('');
-    setImageFile(null);
-    setImagePreview(null);
+        toast({
+            title: 'Post Successful!',
+            description: 'Your photo has been uploaded.',
+        });
+        
+        // Redirect to profile page after upload
+        router.push('/profile');
+
+        // Reset form
+        setCaption('');
+        setImageFile(null);
+        setImagePreview(null);
+
+    } catch (error) {
+        console.error("Error uploading post: ", error);
+        toast({
+            title: 'Upload Failed',
+            description: 'There was an error creating your post. Please try again.',
+            variant: 'destructive',
+        });
+    } finally {
+        setLoading(false);
+    }
   };
 
   return (

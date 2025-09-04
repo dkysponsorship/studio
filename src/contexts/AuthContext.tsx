@@ -48,7 +48,7 @@ export interface Post {
       name:string;
       avatar: string;
     };
-    image: string;
+    image: string; // This will now be a URL from Firebase Storage
     dataAiHint: string;
     caption: string;
     likes: number;
@@ -303,7 +303,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     await addDoc(collection(db, 'posts'), {
         userId: user.uid,
         caption: postData.caption,
-        image: postData.image,
+        image: postData.image, // Now this is a URL
         dataAiHint: postData.dataAiHint,
         likes: 0,
         comments: 0,
@@ -461,5 +461,5 @@ deletePost,
     unfollowUser,
   };
 
-  return <AuthContext.Provider value={value}>{!loading && children}</AuthContext.Provider>;
+  return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 };

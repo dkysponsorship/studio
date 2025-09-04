@@ -9,6 +9,7 @@
 import { initializeApp, getApps, getApp, FirebaseApp } from "firebase/app";
 import { getAuth } from "firebase/auth";
 import { getFirestore, Firestore } from "firebase/firestore";
+import { getStorage } from "firebase/storage";
 // import { getMessaging } from "firebase/messaging";
 
 const firebaseConfig = {
@@ -26,7 +27,8 @@ const app: FirebaseApp = !getApps().length ? initializeApp(firebaseConfig) : get
 
 // Firestore instance
 const db: Firestore = getFirestore(app);
+const storage = getStorage(app);
 
 // Export Firebase services
 export const auth = getAuth(app);
-export { db };
+export { db, storage };
