@@ -117,15 +117,15 @@ export default function UserProfilePage() {
       <div className="mx-auto w-full max-w-4xl">
         {/* Profile Header */}
         <header className="px-4 py-6 md:px-6">
-          <div className="grid grid-cols-3 gap-4">
-            <div className="flex justify-center items-start">
-              <Avatar className="h-20 w-20 md:h-36 md:w-36 border-4 border-background ring-2 ring-primary/50">
+          <div className="flex items-center gap-4 md:gap-8">
+            <div className="flex-shrink-0 w-20 h-20 md:w-36 md:h-36">
+              <Avatar className="h-full w-full border-4 border-background ring-2 ring-primary/50">
                 <AvatarImage src={profileUser.profile_pic} alt={profileUser.username} />
                 <AvatarFallback className="text-4xl">{profileUser.username?.[0].toUpperCase()}</AvatarFallback>
               </Avatar>
             </div>
-            <div className="col-span-2 space-y-4">
-              <div className="flex items-center gap-4">
+            <div className="flex-grow space-y-4">
+              <div className="flex flex-wrap items-center gap-4">
                 <h1 className="text-xl md:text-2xl font-light text-foreground">{profileUser.username}</h1>
                  {!isOwnProfile && (
                      <Button variant={isFollowing ? "secondary" : "default"} size="sm" onClick={handleFollowToggle}>
@@ -208,3 +208,4 @@ export default function UserProfilePage() {
     </div>
   );
 }
+
