@@ -80,7 +80,9 @@ export default function UploadPage() {
     } finally {
         // This component might be unmounted by the time this runs,
         // but it's good practice.
-        setLoading(false);
+        if (typeof window !== 'undefined') {
+            setLoading(false);
+        }
     }
   };
 
