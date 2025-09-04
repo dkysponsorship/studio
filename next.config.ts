@@ -26,9 +26,9 @@ const nextConfig: NextConfig = {
   },
   devIndicators: {
     position: 'bottom-right',
+    allowedDevOrigins: ['https://*.cloudworkstations.dev'],
   },
   experimental: {
-    allowedDevOrigins: ['https://*.cloudworkstations.dev'],
   }
 };
 
