@@ -75,7 +75,7 @@ export default function ChatPage() {
   const formatTimestamp = (timestamp: any) => {
     if (!timestamp) return 'now';
     if (typeof timestamp === 'string') return timestamp;
-    if (timestamp.toDate && typeof timestamp.toDate === 'function') {
+    if (timestamp?.toDate && typeof timestamp.toDate === 'function') {
       return timestamp.toDate().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
     }
     return '...';

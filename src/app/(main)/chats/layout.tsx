@@ -10,6 +10,7 @@ import { usePathname } from 'next/navigation';
 import { cn } from '@/lib/utils';
 import { useAuth } from '@/hooks/useAuth';
 import type { Timestamp } from 'firebase/firestore';
+import { formatDistanceToNowStrict } from 'date-fns';
 
 export default function ChatsLayout({
   children,
@@ -26,8 +27,27 @@ export default function ChatsLayout({
   const formatTimestamp = (timestamp: any) => {
     if (!timestamp) return '';
     if (typeof timestamp === 'string') return timestamp;
-    if (timestamp.toDate && typeof timestamp.toDate === 'function') {
-      return timestamp.toDate().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+    if (timestamp?.toDate && typeof timestamp.toDate === 'function') {
+      try {
+        const date = timestamp.toDate();
+        if(isNaN(date.getTime())) return '';
+        return formatDistanceToNowStrict(date, { addSuffix: false })
+          .replace('about ', '')
+          .replace(' minutes', 'm')
+          .replace(' minute', 'm')
+          .replace(' hours', 'h')
+          .replace(' hour', 'h')
+          .replace(' days', 'd')
+          .replace(' day', 'd')
+          .replace(' months', 'mo')
+          .replace(' month', 'mo')
+          .replace(' years', 'y')
+          .replace(' year', 'y')
+          .replace(' seconds', 's')
+          .replace(' second', 's');
+      } catch (e) {
+        return '';
+      }
     }
     return '';
   };

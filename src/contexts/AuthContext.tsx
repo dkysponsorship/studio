@@ -14,7 +14,7 @@ import {
   updatePassword
 } from 'firebase/auth';
 import { doc, getDoc, setDoc, collection, query, where, getDocs, writeBatch, serverTimestamp, onSnapshot, orderBy, limit, addDoc, arrayUnion, arrayRemove, updateDoc, deleteDoc } from 'firebase/firestore';
-import { ref, set, serverTimestamp as rtdbServerTimestamp, onDisconnect, goOffline, goOnline } from 'firebase/database';
+import { ref, set, serverTimestamp as rtdbServerTimestamp, onDisconnect, goOffline, goOnline, onValue } from 'firebase/database';
 import { auth, db, rtdb } from '@/lib/firebase';
 
 // Our custom user profile stored in Firestore
@@ -139,12 +139,10 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
 
         // Set online status in RTDB and Firestore
         set(presenceRef, { online: true, last_seen: rtdbServerTimestamp() });
-        updateDoc(userRef, { online: true });
+        updateDoc(userRef, { online: true, last_seen: serverTimestamp() });
 
-        // Set up onDisconnect hook
-        onDisconnect(presenceRef).set({ online: false, last_seen: rtdbServerTimestamp() }).then(() => {
-           updateDoc(userRef, { online: false, last_seen: serverTimestamp() });
-        });
+        // Set up onDisconnect hook for Realtime Database
+        onDisconnect(presenceRef).set({ online: false, last_seen: rtdbServerTimestamp() });
 
         const unsubscribeUser = onSnapshot(userRef, (docSnap) => {
           if (docSnap.exists()) {
@@ -222,13 +220,9 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
                 });
 
                 setFriends(prev => {
-                    const existingIds = new Set(prev.map(f => f.id));
-                    const newFriends = friendsList.filter(f => !existingIds.has(f.id));
-                    const updatedFriends = prev.map(oldFriend => {
-                        const newFriendData = friendsList.find(f => f.id === oldFriend.id);
-                        return newFriendData ? newFriendData : oldFriend;
-                    });
-                    return [...updatedFriends, ...newFriends];
+                    const friendMap = new Map(prev.map(f => [f.id, f]));
+                    friendsList.forEach(f => friendMap.set(f.id, f));
+                    return Array.from(friendMap.values());
                 });
             });
             friendUnsubscribers.push(unsubscribe);
@@ -236,6 +230,22 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     } else {
       setFriends([]);
     }
+
+    // Listen to friend statuses in RTDB and update Firestore
+    allFriendIds.forEach(friendId => {
+        const presenceRef = ref(rtdb, `/status/${friendId}`);
+        const unsubscribe = onValue(presenceRef, (snap) => {
+            const status = snap.val();
+            if (status) {
+                const friendRef = doc(db, 'users', friendId);
+                updateDoc(friendRef, {
+                    online: status.online,
+                    last_seen: serverTimestamp() // Use Firestore timestamp
+                });
+            }
+        });
+        friendUnsubscribers.push(unsubscribe);
+    });
 
 
     // --- Posts Subscription ---
@@ -355,8 +365,8 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     if(user) {
         const userRef = doc(db, 'users', user.uid);
         const presenceRef = ref(rtdb, `/status/${user.uid}`);
-        await updateDoc(userRef, { online: false, last_seen: serverTimestamp() });
         await set(presenceRef, { online: false, last_seen: rtdbServerTimestamp() });
+        await updateDoc(userRef, { online: false, last_seen: serverTimestamp() });
     }
     await signOut(auth);
   };
