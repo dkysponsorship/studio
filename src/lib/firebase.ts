@@ -33,4 +33,4 @@ const rtdb = getDatabase(app);
 
 // Export Firebase services
 export const auth = getAuth(app);
-export { db, rtdb };
+export { db };

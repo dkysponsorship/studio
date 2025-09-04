@@ -14,8 +14,7 @@ import {
   updatePassword
 } from 'firebase/auth';
 import { doc, getDoc, setDoc, collection, query, where, getDocs, writeBatch, serverTimestamp, onSnapshot, orderBy, limit, addDoc, arrayUnion, arrayRemove, updateDoc, deleteDoc } from 'firebase/firestore';
-import { ref, set, serverTimestamp as rtdbServerTimestamp, onDisconnect, goOffline, goOnline, onValue } from 'firebase/database';
-import { auth, db, rtdb } from '@/lib/firebase';
+import { auth, db } from '@/lib/firebase';
 
 // Our custom user profile stored in Firestore
 export interface UserProfile {
@@ -28,8 +27,6 @@ export interface UserProfile {
   followers?: string[];
   following?: string[];
   groups?: string[]; // Array of group IDs
-  online?: boolean;
-  last_seen?: any;
 }
 
 export interface Friend {
@@ -37,8 +34,6 @@ export interface Friend {
   name: string;
   avatar: string;
   dataAiHint: string;
-  online?: boolean;
-  last_seen?: any;
 }
 
 export interface FriendRequest {
@@ -133,23 +128,12 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     const unsubscribeAuth = onAuthStateChanged(auth, (firebaseUser) => {
       if (firebaseUser) {
         const userRef = doc(db, "users", firebaseUser.uid);
-        const presenceRef = ref(rtdb, `/status/${firebaseUser.uid}`);
         
         const unsubscribeUser = onSnapshot(userRef, (docSnap) => {
           if (docSnap.exists()) {
             const userData = docSnap.data();
             const currentUser = { uid: firebaseUser.uid, ...userData } as UserProfile;
             setUser(currentUser);
-            
-            // Set up presence management after user profile is loaded
-            goOnline(rtdb);
-            set(presenceRef, { online: true, last_seen: rtdbServerTimestamp() });
-            updateDoc(userRef, { online: true });
-
-            onDisconnect(presenceRef).set({ online: false, last_seen: rtdbServerTimestamp() }).then(() => {
-                // The onDisconnect is set up. Now, also ensure Firestore is updated when RTDB is updated.
-            });
-            
           } else {
              const newUserProfile: UserProfile = {
                 uid: firebaseUser.uid,
@@ -160,7 +144,6 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
                 followers: [],
                 following: [],
                 groups: [],
-                online: true,
               };
               setDoc(userRef, newUserProfile).then(() => setUser(newUserProfile));
           }
@@ -178,7 +161,6 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
         setChats({});
         setGroups([]);
         setLoading(false);
-        goOffline(rtdb);
       }
     });
 
@@ -215,8 +197,6 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
                         name: data.username || 'Unknown',
                         avatar: data.profile_pic || '',
                         dataAiHint: 'person portrait',
-                        online: data.online,
-                        last_seen: data.last_seen,
                     };
                 });
 
@@ -231,24 +211,6 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     } else {
       setFriends([]);
     }
-
-    // Listen to friend statuses in RTDB and update Firestore
-    allFriendIds.forEach(friendId => {
-        const presenceRef = ref(rtdb, `/status/${friendId}`);
-        const unsubscribe = onValue(presenceRef, (snap) => {
-            const status = snap.val();
-            if (status) {
-                const friendRef = doc(db, 'users', friendId);
-                // Convert RTDB timestamp to Firestore timestamp if needed
-                const firestoreLastSeen = status.last_seen ? new Date(status.last_seen) : null;
-                updateDoc(friendRef, {
-                    online: status.online,
-                    last_seen: status.online ? serverTimestamp() : firestoreLastSeen,
-                });
-            }
-        });
-        friendUnsubscribers.push(unsubscribe);
-    });
 
 
     // --- Posts Subscription ---
@@ -365,13 +327,6 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   };
 
   const logout = async () => {
-    if(user) {
-        const userRef = doc(db, 'users', user.uid);
-        const presenceRef = ref(rtdb, `/status/${user.uid}`);
-        // Set offline in both DBs on explicit logout
-        await set(presenceRef, { online: false, last_seen: rtdbServerTimestamp() });
-        await updateDoc(userRef, { online: false, last_seen: serverTimestamp() });
-    }
     await signOut(auth);
   };
   

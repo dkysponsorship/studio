@@ -80,18 +80,6 @@ export default function ChatPage() {
     }
     return '...';
   };
-  
-  const formatLastSeen = (timestamp: any) => {
-    if (!timestamp?.toDate) return null;
-    try {
-      const date = timestamp.toDate();
-      // Check if date is valid
-      if (isNaN(date.getTime())) return null;
-      return `last seen ${formatDistanceToNow(date, { addSuffix: true })}`;
-    } catch(e) {
-      return null;
-    }
-  };
 
   return (
     <div className="flex flex-col flex-1 bg-background h-full">
@@ -108,9 +96,6 @@ export default function ChatPage() {
           </Avatar>
           <div>
             <h2 className="font-semibold text-lg">{chatInfo.name}</h2>
-            <p className="text-xs text-muted-foreground">
-              {chatInfo.online ? 'Online' : formatLastSeen(chatInfo.last_seen) || 'Offline'}
-            </p>
           </div>
         </div>
       </header>
