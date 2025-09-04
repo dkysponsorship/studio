@@ -9,6 +9,9 @@ import {
   createUserWithEmailAndPassword,
   signInWithEmailAndPassword,
   deleteUser,
+  reauthenticateWithCredential,
+  EmailAuthProvider,
+  updatePassword
 } from 'firebase/auth';
 import { doc, getDoc, setDoc, collection, query, where, getDocs, writeBatch, serverTimestamp, onSnapshot, orderBy, limit, addDoc, arrayUnion, arrayRemove, updateDoc, deleteDoc } from 'firebase/firestore';
 import { auth, db } from '@/lib/firebase';
@@ -108,6 +111,7 @@ interface AuthContextType {
   addGroupMessage: (groupId: string, content: string) => Promise<void>;
   markGroupChatAsRead: (groupId: string) => Promise<void>;
   addMembersToGroup: (groupId: string, memberIds: string[]) => Promise<void>;
+  changePassword: (currentPassword: string, newPassword: string) => Promise<void>;
 }
 
 export const AuthContext = createContext<AuthContextType | undefined>(undefined);
@@ -535,6 +539,16 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     return Promise.resolve();
   };
 
+  const changePassword = async (currentPassword: string, newPassword: string) => {
+    const firebaseUser = auth.currentUser;
+    if (!firebaseUser || !firebaseUser.email) {
+      throw new Error("User not authenticated or email is missing.");
+    }
+    const credential = EmailAuthProvider.credential(firebaseUser.email, currentPassword);
+    await reauthenticateWithCredential(firebaseUser, credential);
+    await updatePassword(firebaseUser, newPassword);
+  };
+
   const value = {
     user,
     loading,
@@ -560,7 +574,8 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     createGroup,
     addGroupMessage,
     markGroupChatAsRead,
-    addMembersToGroup
+    addMembersToGroup,
+    changePassword,
   };
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
