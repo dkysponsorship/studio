@@ -26,9 +26,14 @@ export default function GroupChatPage() {
 
   const [newMessage, setNewMessage] = useState('');
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const messagesEndRef = useRef<HTMLDivElement>(null);
   const { toast } = useToast();
 
   const stableMarkGroupChatAsRead = useCallback(markGroupChatAsRead, []);
+
+  const scrollToBottom = () => {
+    messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
+  };
 
   useEffect(() => {
     const currentGroup = groups.find(g => g.id === groupId);
@@ -45,6 +50,10 @@ export default function GroupChatPage() {
       stableMarkGroupChatAsRead(groupId);
     }
   }, [groupId, stableMarkGroupChatAsRead]);
+
+  useEffect(() => {
+    scrollToBottom();
+  }, [messages]);
 
 
   if (!groupInfo) {
@@ -132,6 +141,7 @@ export default function GroupChatPage() {
                       </div>
                   </div>
               )})}
+              <div ref={messagesEndRef} />
           </div>
         </ScrollArea>
       </div>

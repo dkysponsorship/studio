@@ -25,15 +25,24 @@ export default function ChatPage() {
 
   const [newMessage, setNewMessage] = useState('');
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const messagesEndRef = useRef<HTMLDivElement>(null);
   const { toast } = useToast();
   
   const stableMarkChatAsRead = useCallback(markChatAsRead, []);
+
+  const scrollToBottom = () => {
+    messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
+  };
 
   useEffect(() => {
     if (chatId) {
       stableMarkChatAsRead(chatId);
     }
   }, [chatId, stableMarkChatAsRead]);
+
+  useEffect(() => {
+    scrollToBottom();
+  }, [messages]);
 
 
   if (!chatInfo) {
@@ -104,6 +113,7 @@ export default function ChatPage() {
                       </div>
                   </div>
               ))}
+              <div ref={messagesEndRef} />
           </div>
         </ScrollArea>
       </div>
