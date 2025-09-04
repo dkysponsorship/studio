@@ -134,15 +134,16 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
 
   // Effect for handling auth state changes
   useEffect(() => {
-    const unsubscribeAuth = onAuthStateChanged(auth, async (firebaseUser) => {
+    const unsubscribeAuth = onAuthStateChanged(auth, (firebaseUser) => {
       if (firebaseUser) {
         const userRef = doc(db, "users", firebaseUser.uid);
         const unsubscribeUser = onSnapshot(userRef, (docSnap) => {
           if (docSnap.exists()) {
             const userData = docSnap.data();
-            setUser({ uid: firebaseUser.uid, ...userData } as UserProfile);
-            if (userData.friends) {
-                fetchFriends(userData.friends);
+            const currentUser = { uid: firebaseUser.uid, ...userData } as UserProfile;
+            setUser(currentUser);
+            if (currentUser.friends) {
+                fetchFriends(currentUser.friends);
             }
           } else {
              const newUserProfile: UserProfile = {
