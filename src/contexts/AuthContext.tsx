@@ -11,8 +11,7 @@ import {
   deleteUser,
 } from 'firebase/auth';
 import { doc, getDoc, setDoc, collection, query, where, getDocs, writeBatch, serverTimestamp, onSnapshot, orderBy, limit, addDoc, arrayUnion, arrayRemove, updateDoc, deleteDoc } from 'firebase/firestore';
-import { auth, db, storage } from '@/lib/firebase';
-import { ref, uploadBytes, getDownloadURL } from "firebase/storage";
+import { auth, db } from '@/lib/firebase';
 import { v4 as uuidv4 } from 'uuid';
 
 
@@ -26,6 +25,7 @@ export interface UserProfile {
   friends?: string[]; // Array of friend UIDs for chatting
   followers?: string[];
   following?: string[];
+  groups?: string[]; // Array of group IDs
 }
 
 export interface Friend {
@@ -72,6 +72,16 @@ export interface Chat {
   messages: Message[];
 }
 
+export interface Group {
+    id: string;
+    name: string;
+    photo: string;
+    dataAiHint: string;
+    members: string[]; // array of UIDs
+    messages: Message[];
+    lastMessage?: Message;
+}
+
 interface AuthContextType {
   user: UserProfile | null;
   loading: boolean;
@@ -79,6 +89,7 @@ interface AuthContextType {
   requests: FriendRequest[];
   posts: Post[];
   chats: Record<string, Chat>;
+  groups: Group[];
   login: (email: string, pass: string) => Promise<void>;
   signup: (email: string, pass: string) => Promise<void>;
   logout: () => Promise<void>;
@@ -93,6 +104,9 @@ interface AuthContextType {
   sendFriendRequest: (userId: string) => Promise<void>;
   followUser: (targetUserId: string) => Promise<void>;
   unfollowUser: (targetUserId: string) => Promise<void>;
+  createGroup: (name: string, memberIds: string[]) => Promise<void>;
+  addGroupMessage: (groupId: string, content: string) => Promise<void>;
+  markGroupChatAsRead: (groupId: string) => Promise<void>;
 }
 
 export const AuthContext = createContext<AuthContextType | undefined>(undefined);
@@ -103,6 +117,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   const [requests, setRequests] = useState<FriendRequest[]>([]);
   const [posts, setPosts] = useState<Post[]>([]);
   const [chats, setChats] = useState<Record<string, Chat>>({});
+  const [groups, setGroups] = useState<Group[]>([]);
   const [loading, setLoading] = useState(true);
 
   const fetchFriends = useCallback(async (friendIds: string[]) => {
@@ -110,17 +125,26 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
       setFriends([]);
       return;
     }
-    const friendsQuery = query(collection(db, 'users'), where('__name__', 'in', friendIds));
-    const friendsSnapshot = await getDocs(friendsQuery);
-    const friendsList = friendsSnapshot.docs.map(doc => {
-      const data = doc.data();
-      return {
-        id: doc.id,
-        name: data.username || 'Unknown',
-        avatar: data.profile_pic || '',
-        dataAiHint: 'person portrait'
-      }
-    });
+    // Firestore 'in' queries are limited to 30 elements. Chunk if necessary.
+    const friendIdChunks: string[][] = [];
+    for (let i = 0; i < friendIds.length; i += 30) {
+        friendIdChunks.push(friendIds.slice(i, i + 30));
+    }
+    
+    const friendsList: Friend[] = [];
+    for (const chunk of friendIdChunks) {
+        const friendsQuery = query(collection(db, 'users'), where('__name__', 'in', chunk));
+        const friendsSnapshot = await getDocs(friendsQuery);
+        friendsSnapshot.docs.forEach(doc => {
+            const data = doc.data();
+            friendsList.push({
+                id: doc.id,
+                name: data.username || 'Unknown',
+                avatar: data.profile_pic || '',
+                dataAiHint: 'person portrait'
+            });
+        });
+    }
     setFriends(friendsList);
   }, []);
 
@@ -143,6 +167,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
                 friends: [],
                 followers: [],
                 following: [],
+                groups: [],
               };
               setDoc(userRef, newUserProfile).then(() => setUser(newUserProfile));
           }
@@ -156,6 +181,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
         setPosts([]);
         setRequests([]);
         setChats({});
+        setGroups([]);
         setLoading(false);
       }
     });
@@ -163,20 +189,25 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     return () => unsubscribeAuth();
   }, []);
   
-  // Effect for user-dependent data subscriptions (posts, requests, chats, friends)
+  // Effect for user-dependent data subscriptions (posts, requests, chats, friends, groups)
   useEffect(() => {
     if (!user?.uid) {
       setPosts([]);
       setRequests([]);
       setChats({});
       setFriends([]);
+      setGroups([]);
       return;
     }
 
     // --- Friends Subscription ---
-    if (user.friends) {
-      fetchFriends(user.friends);
+    const allFriendIds = Array.from(new Set([...(user.friends || []), ...(user.following || [])]));
+    if (allFriendIds.length > 0) {
+      fetchFriends(allFriendIds);
+    } else {
+      setFriends([]);
     }
+
 
     // --- Posts Subscription ---
     const postsQuery = query(collection(db, 'posts'), orderBy('createdAt', 'desc'), limit(50));
@@ -241,13 +272,45 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
         });
     });
 
+    // --- Group Subscriptions ---
+    let groupsUnsubscribe = () => {};
+    if (user.groups && user.groups.length > 0) {
+        const groupsQuery = query(collection(db, 'groups'), where('__name__', 'in', user.groups));
+        groupsUnsubscribe = onSnapshot(groupsQuery, (snapshot) => {
+            const groupList: Group[] = snapshot.docs.map(docData => ({
+                id: docData.id,
+                messages: [], // Initially empty, will be filled by message listeners
+                ...docData.data()
+            } as Group));
+            setGroups(groupList);
+        });
+    } else {
+        setGroups([]);
+    }
+    
+    // --- Group Message Subscriptions ---
+    const groupMessageUnsubscribers = (user.groups || []).map(groupId => {
+        const messagesQuery = query(collection(db, 'groups', groupId, 'messages'), orderBy('timestamp', 'asc'));
+        return onSnapshot(messagesQuery, (snapshot) => {
+            const messages = snapshot.docs.map(doc => ({
+                id: doc.id,
+                self: doc.data().senderId === user.uid,
+                ...doc.data()
+            })) as Message[];
+
+            setGroups(prevGroups => prevGroups.map(g => g.id === groupId ? { ...g, messages } : g));
+        });
+    });
+
 
     return () => {
       postsUnsubscribe();
       requestsUnsubscribe();
+      groupsUnsubscribe();
       chatUnsubscribers.forEach(unsub => unsub());
+      groupMessageUnsubscribers.forEach(unsub => unsub());
     };
-  }, [user?.uid, user?.friends, fetchFriends]);
+  }, [user?.uid, user?.friends, user?.following, user?.groups, fetchFriends]);
 
 
   const login = async (email: string, pass: string) => {
@@ -407,6 +470,49 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     await batch.commit();
   };
 
+  const createGroup = async (name: string, memberIds: string[]) => {
+    if (!user) throw new Error("Not authenticated");
+    const allMemberIds = Array.from(new Set([user.uid, ...memberIds]));
+
+    const newGroupRef = doc(collection(db, 'groups'));
+    
+    const newGroup: Omit<Group, 'id' | 'messages'> = {
+        name,
+        photo: `https://picsum.photos/400/300?random=${Math.floor(Math.random() * 50)}`,
+        dataAiHint: 'team group',
+        members: allMemberIds,
+    };
+    
+    const batch = writeBatch(db);
+    
+    batch.set(newGroupRef, newGroup);
+    
+    allMemberIds.forEach(memberId => {
+        const userRef = doc(db, 'users', memberId);
+        batch.update(userRef, {
+            groups: arrayUnion(newGroupRef.id)
+        });
+    });
+
+    await batch.commit();
+  };
+
+  const addGroupMessage = async (groupId: string, content: string) => {
+    if (!user) throw new Error("Not authenticated");
+    await addDoc(collection(db, 'groups', groupId, 'messages'), {
+        senderId: user.uid,
+        content: content.trim(),
+        timestamp: serverTimestamp(),
+        read: false // This can be used later to track individual read receipts
+    });
+  };
+
+  const markGroupChatAsRead = async (groupId: string) => {
+    // For simplicity, we are not implementing per-user read receipts for groups in this version.
+    // This function can be extended in the future.
+    return Promise.resolve();
+  };
+
   const value = {
     user,
     loading,
@@ -414,6 +520,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     requests,
     posts,
     chats,
+    groups,
     login,
     signup,
     logout,
@@ -428,6 +535,9 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     sendFriendRequest,
     followUser,
     unfollowUser,
+    createGroup,
+    addGroupMessage,
+    markGroupChatAsRead
   };
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

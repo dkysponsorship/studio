@@ -1,4 +1,5 @@
 
+
 // This file is a placeholder for your Firebase configuration.
 // In a real application, you would initialize Firebase here.
 
@@ -10,7 +11,6 @@
 import { initializeApp, getApps, getApp, FirebaseApp } from "firebase/app";
 import { getAuth } from "firebase/auth";
 import { getFirestore, Firestore } from "firebase/firestore";
-import { getStorage } from "firebase/storage";
 
 const firebaseConfig = {
   "projectId": "chirpchat-s9jgv",
@@ -27,8 +27,7 @@ const app: FirebaseApp = !getApps().length ? initializeApp(firebaseConfig) : get
 
 // Firestore instance
 const db: Firestore = getFirestore(app);
-const storage = getStorage(app);
 
 // Export Firebase services
 export const auth = getAuth(app);
-export { db, storage };
+export { db };
