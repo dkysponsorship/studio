@@ -82,8 +82,15 @@ export default function ChatPage() {
   };
   
   const formatLastSeen = (timestamp: any) => {
-    if (!timestamp) return null;
-    return `last seen ${formatDistanceToNow(timestamp.toDate(), { addSuffix: true })}`;
+    if (!timestamp?.toDate) return null;
+    try {
+      const date = timestamp.toDate();
+      // Check if date is valid
+      if (isNaN(date.getTime())) return null;
+      return `last seen ${formatDistanceToNow(date, { addSuffix: true })}`;
+    } catch(e) {
+      return null;
+    }
   };
 
   return (
@@ -147,3 +154,5 @@ export default function ChatPage() {
     </div>
   );
 }
+
+    
