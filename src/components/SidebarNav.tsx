@@ -87,10 +87,6 @@ export function SidebarNav() {
                 <User className="mr-2 h-4 w-4" />
                 <span>Profile</span>
             </DropdownMenuItem>
-             <DropdownMenuItem onClick={() => router.push('/settings/password')}>
-                <Settings className="mr-2 h-4 w-4" />
-                <span>Settings</span>
-            </DropdownMenuItem>
             <DropdownMenuItem onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}>
               {theme === 'dark' ? <Sun className="mr-2 h-4 w-4" /> : <Moon className="mr-2 h-4 w-4" />}
               <span>Toggle Theme</span>
